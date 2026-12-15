@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avalúos Grupo Orsa</title>
+<meta name="theme-color" content="#1c1c1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Avalúos Grupo Orsa">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+:root{
+  --bg:#f4f2f0; --panel:#ffffff; --ink:#1f1f22; --muted:#66615c; --line:#ddd6d0;
+  --accent:#c8441a; --accent-ink:#ffffff; --soft:#fdeee8; --warn:#9a5b00; --brand:#f05a28; --dark:#1c1c1e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--dark);border-bottom:3px solid var(--brand);color:var(--accent-ink);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0 auto 0 0;font-weight:600}
+header button,header label.btn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}
+header button.sec{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45)}
+header button.sec:hover,header button:hover{filter:brightness(1.12)}
+.layout{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:0 auto}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:12px}
+summary{padding:10px 14px;font-weight:600;cursor:pointer;color:var(--accent)}
+.body{padding:4px 14px 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.grid .full{grid-column:1/-1}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;margin-top:2px}
+textarea{min-height:60px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid #f7b49c;border-color:var(--accent)}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.checks label{display:flex;gap:5px;align-items:center;color:var(--ink);font-size:13px}
+.checks input{width:auto;margin:0}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.calc{background:var(--soft);border-radius:5px;padding:6px 8px;font-size:13px;margin-top:6px}
+.room{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;background:#faf8f6}
+.room .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:520px){.room .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.room .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-weight:600;font-size:13px}
+.mini{background:transparent;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer;font:inherit;font-size:12px;color:var(--muted)}
+.mini:hover{color:#a00;border-color:#a00}
+.add{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}
+.hico{width:28px;height:28px;border-radius:6px}
+.estado{font-size:12px;opacity:.9;margin-right:6px}
+#tituloInf{font-weight:400;opacity:.85}
+/* menú ⋯ */
+header details.menu{position:relative;background:none;border:0;box-shadow:none;padding:0;margin:0;overflow:visible}
+.menu summary{font-size:16px;line-height:1.2}
+.menu summary{list-style:none;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:700}
+.menu summary::-webkit-details-marker{display:none}
+.mlist{position:absolute;right:0;top:calc(100% + 6px);background:#fff;color:var(--ink);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);min-width:220px;padding:6px;z-index:30;display:flex;flex-direction:column}
+.mlist button,.mlist label{background:none!important;color:var(--ink)!important;text-align:left;border:0;border-radius:5px;padding:9px 10px!important;font:inherit;font-size:14px;cursor:pointer}
+.mlist button:hover,.mlist label:hover{background:var(--soft)!important}
+.muser{font-size:12px;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+/* pestañas en teléfono */
+.tabs{display:none;position:sticky;top:var(--alto-header,52px);z-index:4;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:10px;font:inherit;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+@media (max-width:1000px){
+  .tabs{display:flex}
+  body:not([data-vista=prev]) .preview-wrap{display:none}
+  body[data-vista=prev] #f{display:none}
+  header{padding:8px 10px;gap:6px}
+  header h1{font-size:15px;flex-basis:100%;order:-1;display:flex;align-items:center;gap:8px}
+  header button,header .menu summary{padding:7px 10px}
+  .estado{flex-basis:100%;order:-1;margin:0}
+  .layout{padding:10px}
+}
+/* fotos */
+.fotobar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.fotobar label.add{display:inline-block;color:#fff;font-size:14px}
+.fotobar label.add.sec2{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.foto{position:relative;border:1px solid var(--line);border-radius:6px;padding:6px;background:#faf8f6}
+.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block}
+.foto input{margin-top:6px;font-size:12px}
+.fest{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.9);border-radius:10px;padding:0 6px;font-size:12px}
+.facc{display:flex;gap:4px;margin-top:6px}
+.facc .mini{flex:1;padding:4px}
+.paper table.fotos img{max-width:100%;height:auto}
+/* acceso */
+.overlay.acceso{align-items:center;background:radial-gradient(circle at 80% 10%,rgba(240,90,40,.35),transparent 45%),linear-gradient(160deg,#2b2b2e,#111113)}
+.modal.chico{width:min(380px,100%);padding:24px}
+.alogo{width:72px;height:72px;display:block;margin:0 auto 8px;border-radius:14px}
+.acceso h2{text-align:center;margin:0 0 16px;color:var(--accent);font-size:18px}
+.acceso form label{margin-bottom:10px}
+.acceso form .add{width:100%;padding:10px;margin-top:4px;font-size:15px}
+.link{background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;margin-top:10px;width:100%}
+.amsg{min-height:18px;font-size:13px;color:#b00;text-align:center;margin:10px 0 0}
+.amsg.ok{color:var(--accent)}
+body:not(.es-admin) .solo-admin{display:none!important}
+#tablaLista{overflow-x:auto}
+@media (max-width:700px){.tlista .acc button{display:block;width:100%;margin:3px 0}.tlista td,.tlista th{font-size:13px}.mhead input{flex-basis:100%}}
+body:not(.es-admin) #zonas input{pointer-events:none;background:#f3f5f7}
+body:not(.es-admin) #zonas .mini{display:none}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(20,20,22,.5);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
+.overlay[hidden]{display:none}
+.modal{background:var(--panel);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);width:min(1100px,100%);padding:16px}
+.mhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.mhead h2{margin:0 auto 0 0;font-size:18px;color:var(--accent)}
+.mhead input{width:min(320px,100%);margin:0}
+.tlista{border-collapse:collapse;width:100%;font-size:13px}
+.tlista th,.tlista td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
+.tlista th{color:var(--muted);font-weight:600;font-size:12px}
+.tlista td.n,.tlista th.n{text-align:right;white-space:nowrap}
+.tlista tr.actual td{background:var(--soft)}
+.tlista td.acc{white-space:nowrap;text-align:right}
+.tlista .add{padding:4px 10px;font-size:12px}
+@media (max-width:700px){.tlista th:nth-child(3),.tlista td:nth-child(3),.tlista th:nth-child(5),.tlista td:nth-child(5){display:none}}
+#logoBox img{max-height:70px;max-width:220px;border:1px solid var(--line);border-radius:4px;padding:4px;background:#fff;vertical-align:middle;margin-right:8px}
+.rep .logo{text-align:center;margin:0 0 6px}
+.rep .empresa{text-align:center;font-weight:bold;margin:0 0 10px;font-size:11pt}
+.zrow{display:grid;grid-template-columns:1fr 120px 32px;gap:6px;margin-bottom:6px}
+.preview-wrap{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto;border-radius:8px}
+@media (max-width:1000px){.preview-wrap{position:static;max-height:none}}
+.paper{background:#fff;padding:48px 56px;box-shadow:0 1px 4px rgba(0,0,0,.12);border-radius:4px}
+@media (max-width:600px){.paper{padding:24px 16px}}
+/* Estilos del informe (también van al Word) */
+.rep{font-family:Arial,sans-serif;font-size:11pt;line-height:1.4;color:#000}
+.rep h1{font-size:16pt;text-align:center;margin:0 0 4px}
+.rep .sub{text-align:center;margin:0 0 18px;font-size:10.5pt}
+.rep tr{page-break-inside:avoid}
+.rep h2{font-style:normal;page-break-after:avoid;font-size:12pt;margin:18px 0 6px;border-bottom:2px solid #f05a28;color:#1c1c1e;padding-bottom:2px}
+.rep p{margin:0 0 8px;text-align:justify}
+.rep table{border-collapse:collapse;width:100%;margin:4px 0 10px;font-size:10pt}
+.rep th,.rep td{border:1px solid #777;padding:3px 6px;vertical-align:top}
+.rep th{background:#efeae6;text-align:left}
+.rep td.n,.rep th.n{text-align:right}
+.rep tr.tot td{font-weight:bold;background:#fdeee8}
+.rep .falta{color:#b00;font-style:italic}
+.rep .firma{margin-top:48px;text-align:center}
+@media print{
+  header,form,.no-print,.overlay,.tabs{display:none!important}
+  .preview-wrap{display:block!important}
+  body{background:#fff}
+  .layout{display:block;padding:0}
+  .preview-wrap{position:static;max-height:none;overflow:visible}
+  .paper{box-shadow:none;padding:0}
+  .rep .falta{color:#000}
+  @page{size:letter;margin:2.2cm}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="icon-192.png" alt="" class="hico">Avalúos Grupo Orsa <span id="tituloInf"></span></h1>
+  <span id="estado" class="estado"></span>
+  <button type="button" id="bLista" class="sec">Informes</button>
+  <button type="button" id="bNuevo" class="sec">Nuevo</button>
+  <button type="button" id="bWord">Word</button>
+  <button type="button" id="bPdf">PDF</button>
+  <details class="menu" id="menu"><summary title="Más opciones">⋯</summary>
+    <div class="mlist">
+      <span class="muser" id="usuario"></span>
+      <button type="button" id="bEjemplo">Cargar ejemplo</button>
+      <label>Importar avalúo (.json)<input type="file" id="fAbrir" accept=".json,application/json" hidden></label>
+      <button type="button" id="bSalir">Cerrar sesión</button>
+    </div>
+  </details>
+</header>
+<nav class="tabs"><button type="button" data-vista="form" class="on">Formulario</button><button type="button" data-vista="prev">Vista previa</button></nav>
+
+<div id="panelLista" class="overlay" hidden>
+  <div class="modal">
+    <div class="mhead">
+      <h2 id="tituloLista">Informes</h2>
+      <input id="buscar" placeholder="Buscar por propietario, dirección, quién lo hizo…">
+      <button type="button" class="add" id="bNuevoL">+ Nuevo informe</button>
+      <button type="button" class="mini" id="bPapelera">Papelera</button>
+      <button type="button" class="mini" id="bCerrarL">Cerrar</button>
+    </div>
+    <div id="tablaLista"></div>
+  </div>
+</div>
+
+<div id="acceso" class="overlay acceso" hidden>
+  <div class="modal chico">
+    <img src="icon-192.png" alt="" class="alogo">
+    <h2>Avalúos Grupo Orsa</h2>
+    <form id="fLogin" autocomplete="on">
+      <label>Correo<input type="email" id="lCorreo" autocomplete="username" required></label>
+      <label>Contraseña<input type="password" id="lClave" autocomplete="current-password" required></label>
+      <button class="add" type="submit">Entrar</button>
+      <button type="button" class="link" id="bOlvide">¿Olvidaste tu contraseña?</button>
+    </form>
+    <form id="fClave" hidden>
+      <p class="hint" style="margin:0 0 12px">Crea tu contraseña para entrar a la app.</p>
+      <label>Tu nombre (como aparecerá en la lista de informes)<input id="cNombre" autocomplete="name"></label>
+      <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="cClave1" autocomplete="new-password" minlength="8" required></label>
+      <label>Repite la contraseña<input type="password" id="cClave2" autocomplete="new-password" minlength="8" required></label>
+      <button class="add" type="submit">Guardar y entrar</button>
+    </form>
+    <p id="aMsg" class="amsg"></p>
+  </div>
+</div>
+
+<main class="layout">
+<form id="f" autocomplete="off" onsubmit="return false">
+
+<details open><summary>Empresa</summary><div class="body grid">
+  <label class="full">Nombre de la empresa<input data-k="empresa"></label>
+  <label class="full solo-admin">Cambiar logo (PNG o JPG)<input type="file" id="fLogo" accept="image/png,image/jpeg"></label>
+  <div class="full hint" id="logoBox"></div>
+</div></details>
+
+<details open><summary>1. Datos generales</summary><div class="body grid">
+  <label>Solicitante<input data-k="solicitante"></label>
+  <label>Propietario<input data-k="propietario"></label>
+  <label>Institución / banco<input data-k="institucion" list="lInst"></label>
+  <label>Propósito del avalúo<input data-k="proposito" list="lProp"></label>
+  <label class="full">Dirección del inmueble<input data-k="direccion"></label>
+  <label>Municipio<input data-k="municipio"></label>
+  <label>Departamento<input data-k="departamento" list="lDepto"></label>
+  <label>Clave catastral<input data-k="catastral"></label>
+  <label>Matrícula / folio real<input data-k="matricula"></label>
+  <label>Coordenadas (UTM o lat/long)<input data-k="coordenadas"></label>
+  <label>Fecha de inspección<input type="date" data-k="fechaInsp"></label>
+  <label>Fecha del informe<input type="date" data-k="fechaInf"></label>
+  <label>Valuador<input data-k="valuador"></label>
+  <label class="full">Registro / colegiación del valuador<input data-k="registro"></label>
+</div></details>
+
+<details open><summary>2. Terreno</summary><div class="body grid">
+  <label>Área del terreno<input type="number" step="any" min="0" data-k="areaTerreno"></label>
+  <label>Unidad en que la ingresas<select data-k="unidadTerreno"><option value="m2">m²</option><option value="v2">vr²</option></select></label>
+  <div class="full calc" id="cTerreno">Ingresa el área del terreno.</div>
+  <label>Frente (m)<input type="number" step="any" min="0" data-k="frente"></label>
+  <label>Fondo (m)<input type="number" step="any" min="0" data-k="fondo"></label>
+  <label>Forma<input data-k="forma" list="lForma"></label>
+  <label>Topografía<input data-k="topografia" list="lTopo"></label>
+  <label>Ubicación en la manzana<input data-k="ubicManzana" list="lUbicMz"></label>
+  <label>Uso de suelo<input data-k="usoSuelo" list="lUso"></label>
+  <label>Colinda al norte<input data-k="colN"></label>
+  <label>Colinda al sur<input data-k="colS"></label>
+  <label>Colinda al este<input data-k="colE"></label>
+  <label>Colinda al oeste<input data-k="colO"></label>
+  <label class="full">Cerco perimetral<input data-k="cerco" list="lCerco"></label>
+</div></details>
+
+<details open><summary>3. Construcción y estructura</summary><div class="body grid">
+  <label>Tipo de inmueble<input data-k="tipoInmueble" list="lTipoInm"></label>
+  <label>Número de niveles<input type="number" min="1" step="1" data-k="niveles"></label>
+  <label>Edad aproximada (años)<input type="number" min="0" step="1" data-k="edad"></label>
+  <label>Estado de conservación<select data-k="estado">
+    <option value="">— elegir —</option><option>Nuevo</option><option>Excelente</option><option>Bueno</option><option>Regular</option><option>Malo</option></select></label>
+  <label>Área de construcción (m²)<input type="number" step="any" min="0" data-k="areaConst" placeholder="vacío = suma de ambientes"></label>
+  <div class="calc" id="cConst">—</div>
+  <label>Cimentación<input data-k="cimentacion" list="lCim"></label>
+  <label>Paredes<input data-k="paredes" list="lParedes"></label>
+  <label>Columnas y vigas<input data-k="columnas" list="lCol"></label>
+  <label>Entrepiso<input data-k="entrepiso" list="lEntrepiso"></label>
+  <label>Estructura de techo<input data-k="estTecho" list="lEstTecho"></label>
+  <label>Cubierta de techo<input data-k="cubierta" list="lCubierta"></label>
+  <label>Puertas<input data-k="puertas" list="lPuertas"></label>
+  <label>Ventanas<input data-k="ventanas" list="lVentanas"></label>
+  <label>Instalación eléctrica<input data-k="electrica" list="lElec"></label>
+  <label>Instalación hidrosanitaria<input data-k="hidro" list="lHidro"></label>
+  <label class="full">Condiciones observadas (grietas, humedad, filtraciones, etc.)<textarea data-k="condiciones"></textarea></label>
+</div></details>
+
+<details open><summary>4. Ambientes (cuartos y salas)</summary><div class="body">
+  <div id="rooms"></div>
+  <button type="button" class="add" id="bAddRoom">+ Agregar ambiente</button>
+  <p class="hint">Escribe largo y ancho en metros; el área se calcula sola. El tipo de piso, paredes y cielo se usan para redactar los acabados.</p>
+</div></details>
+
+<details><summary>5. Servicios y entorno</summary><div class="body">
+  <div class="checks">
+    <label><input type="checkbox" data-k="sAgua">Agua potable</label>
+    <label><input type="checkbox" data-k="sLuz">Energía eléctrica</label>
+    <label><input type="checkbox" data-k="sAlcant">Alcantarillado sanitario</label>
+    <label><input type="checkbox" data-k="sPluvial">Drenaje pluvial</label>
+    <label><input type="checkbox" data-k="sFosa">Fosa séptica</label>
+    <label><input type="checkbox" data-k="sTel">Teléfono / internet</label>
+    <label><input type="checkbox" data-k="sAlumbrado">Alumbrado público</label>
+    <label><input type="checkbox" data-k="sBasura">Recolección de basura</label>
+    <label><input type="checkbox" data-k="sTransporte">Transporte público</label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+    <label>Calle de acceso<input data-k="calle" list="lCalle"></label>
+    <label>Tipo de zona<input data-k="tipoZona" list="lTipoZona"></label>
+    <label class="full">Equipamiento cercano (escuelas, centros de salud, comercios)<input data-k="equipamiento"></label>
+  </div>
+</div></details>
+
+<details><summary>6. Precios por zona</summary><div class="body">
+  <div id="zonas"></div>
+  <button type="button" class="add solo-admin" id="bAddZona">+ Agregar zona</button>
+  <p class="hint">Tabla compartida por todo el equipo. Solo el administrador cambia los precios. El programa no trae precios de mercado.</p>
+</div></details>
+
+<details open><summary>7. Valuación</summary><div class="body grid">
+  <label>Zona del inmueble<select data-k="zona" id="selZona"></select></label>
+  <label>Precio del terreno (L/vr²)<input type="number" step="any" min="0" data-k="precioV2"></label>
+  <div class="full calc" id="cPrecio">—</div>
+  <label>Costo de reposición nuevo (L/m² de construcción)<input type="number" step="any" min="0" data-k="costoM2"></label>
+  <label>Vida útil (años)<input type="number" min="1" step="1" data-k="vidaUtil"></label>
+  <label>Obras complementarias (descripción)<input data-k="obrasDesc" placeholder="muro, portón, cisterna…"></label>
+  <label>Obras complementarias (L)<input type="number" step="any" min="0" data-k="obrasMonto"></label>
+  <label>Valor de realización (% del valor comercial)<input type="number" step="any" min="0" max="100" data-k="pctRealiz"></label>
+  <label>Redondear a<select data-k="redondeo"><option value="1000">L 1,000</option><option value="100">L 100</option><option value="10000">L 10,000</option><option value="1">Sin redondeo</option></select></label>
+  <p class="hint full">Depreciación por el método Ross-Heidecke (edad / vida útil + estado de conservación). Es un método provisional: lo ajusto cuando tengas el informe de ejemplo.</p>
+</div></details>
+
+<details><summary>8. Observaciones</summary><div class="body">
+  <textarea data-k="observaciones" style="min-height:90px"></textarea>
+</div></details>
+
+<details open><summary>9. Fotos <span id="nFotos"></span></summary><div class="body">
+  <div class="fotobar">
+    <label class="add">📷 Tomar foto<input type="file" id="fCamara" accept="image/*" capture="environment" hidden></label>
+    <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
+  </div>
+  <div id="fotosBox" class="fotos-grid"></div>
+  <p class="hint">Las fotos se comprimen y se suben a la nube (⏳ pendiente, ☁ subida). Escribe una descripción corta, por ejemplo «Fachada principal». Salen en el anexo fotográfico del informe.</p>
+</div></details>
+
+</form>
+
+<section class="preview-wrap"><div class="paper"><div class="rep" id="rep"></div></div></section>
+</main>
+
+<datalist id="lInst"><option>Banco Atlántida</option><option>Ficohsa</option><option>BAC Credomatic</option><option>Banpaís</option><option>Banco de Occidente</option><option>Davivienda</option><option>Banrural</option><option>Particular</option></datalist>
+<datalist id="lProp"><option>Garantía hipotecaria</option><option>Compraventa</option><option>Actualización de valor</option><option>Herencia / partición</option></datalist>
+<datalist id="lDepto"><option>Francisco Morazán</option><option>Cortés</option><option>Atlántida</option><option>Comayagua</option><option>Choluteca</option><option>El Paraíso</option><option>Olancho</option><option>Yoro</option><option>Copán</option><option>Santa Bárbara</option><option>Valle</option><option>La Paz</option><option>Intibucá</option><option>Lempira</option><option>Ocotepeque</option><option>Colón</option><option>Gracias a Dios</option><option>Islas de la Bahía</option></datalist>
+<datalist id="lForma"><option>Regular (rectangular)</option><option>Irregular</option><option>Trapezoidal</option><option>Triangular</option></datalist>
+<datalist id="lTopo"><option>Plana</option><option>Ligeramente inclinada</option><option>Inclinada</option><option>Accidentada</option></datalist>
+<datalist id="lUbicMz"><option>Medianero</option><option>Esquinero</option><option>Cabecero</option><option>Interior</option></datalist>
+<datalist id="lUso"><option>Habitacional</option><option>Comercial</option><option>Mixto</option><option>Industrial</option><option>Agrícola</option></datalist>
+<datalist id="lCerco"><option>Muro de bloque</option><option>Muro de bloque con verja</option><option>Malla ciclón</option><option>Alambre de púas</option><option>Sin cerco</option></datalist>
+<datalist id="lTipoInm"><option>Vivienda unifamiliar</option><option>Apartamento</option><option>Local comercial</option><option>Bodega</option><option>Edificio</option></datalist>
+<datalist id="lCim"><option>zapata corrida de concreto reforzado</option><option>zapatas aisladas de concreto reforzado</option><option>losa de cimentación</option><option>mampostería de piedra</option></datalist>
+<datalist id="lParedes"><option>bloque de concreto repellado, pulido y pintado</option><option>ladrillo rafón repellado y pintado</option><option>ladrillo visto</option><option>bloque sin repello</option><option>madera</option><option>tabla yeso</option><option>adobe</option></datalist>
+<datalist id="lCol"><option>concreto reforzado</option><option>acero estructural</option><option>madera</option><option>sin elementos estructurales</option></datalist>
+<datalist id="lEntrepiso"><option>losa sólida de concreto reforzado</option><option>losa aligerada (vigueta y bovedilla)</option><option>madera</option><option>no aplica</option></datalist>
+<datalist id="lEstTecho"><option>canaleta de acero</option><option>perfiles de acero (polines)</option><option>madera</option><option>losa de concreto</option></datalist>
+<datalist id="lCubierta"><option>lámina de aluzinc</option><option>lámina de zinc</option><option>teja de barro</option><option>losa de concreto impermeabilizada</option><option>lámina de fibrocemento</option></datalist>
+<datalist id="lPuertas"><option>madera sólida</option><option>tambor de madera</option><option>metal</option><option>vidrio y aluminio</option></datalist>
+<datalist id="lVentanas"><option>vidrio y aluminio tipo francesa</option><option>vidrio y aluminio corredizas</option><option>celosía de vidrio</option><option>madera</option></datalist>
+<datalist id="lElec"><option>empotrada en tubería conduit</option><option>expuesta</option></datalist>
+<datalist id="lHidro"><option>tubería PVC empotrada</option><option>tubería PVC expuesta</option></datalist>
+<datalist id="lPiso"><option>cerámica</option><option>porcelanato</option><option>concreto pulido</option><option>concreto simple</option><option>ladrillo de cemento</option><option>granito</option><option>madera</option><option>tierra</option></datalist>
+<datalist id="lMuroAc"><option>repelladas, pulidas y pintadas</option><option>repelladas y pintadas</option><option>enchapadas con cerámica</option><option>sin repello</option></datalist>
+<datalist id="lCielo"><option>cielo falso de tabla yeso</option><option>cielo falso de PVC</option><option>cielo falso de fibrocemento</option><option>losa repellada</option><option>sin cielo falso</option></datalist>
+<datalist id="lCalle"><option>pavimentada de concreto</option><option>asfaltada</option><option>adoquinada</option><option>balastrada</option><option>de tierra</option></datalist>
+<datalist id="lTipoZona"><option>Residencial</option><option>Residencial de interés social</option><option>Comercial</option><option>Mixta</option><option>Rural</option></datalist>
+
+<script>
+(function(){
+'use strict';
+// 1 vara castellana = 0.8359 m  ->  1 vr² = 0.69873 m²
+const M2_POR_V2 = 0.8359 * 0.8359;
+const TIPOS = ['Sala','Comedor','Sala-comedor','Cocina','Dormitorio','Baño','Medio baño','Lavandería','Garaje','Estudio','Corredor','Balcón','Terraza','Bodega','Otro'];
+const PLURAL = {'Medio baño':'medios baños','Sala-comedor':'salas-comedor','Balcón':'balcones'};
+// Coeficiente de Heidecke por estado de conservación (%)
+const HEIDECKE = {'Nuevo':0,'Excelente':0.032,'Bueno':2.52,'Regular':18.10,'Malo':52.60};
+const LS_DATOS = 'avaluos.borrador.v1', LS_ZONAS = 'avaluos.zonas.v1', LS_LOGO = 'avaluos.logo.v1';
+const LOGO_ALTO = 80; // alto del logo en el informe (px)
+let logo = null;      // {data:'data:image/png;base64,…', w, h}
+
+const $ = s => document.querySelector(s);
+const form = $('#f');
+let rooms = [], zonas = [];
+
+const EMPRESA_DEF = 'GRUPO ORSA – Soluciones Constructivas';
+const DEFAULTS = {unidadTerreno:'m2', vidaUtil:'60', pctRealiz:'80', redondeo:'1000', niveles:'1', empresa:EMPRESA_DEF};
+
+/* ---------- nube (Supabase) ---------- */
+const NUBE = window.AVALUOS_NUBE || {};
+const sb = window.supabase.createClient(NUBE.url, NUBE.clave, {
+  auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}
+});
+const HASH = new URLSearchParams(location.hash.slice(1));
+const TIPO_ENLACE = HASH.get('type');   // invite / recovery
+const ERROR_ENLACE = HASH.get('error_code') || HASH.get('error');
+let config = {}, actualId = null, autorActual = null, guardTmr = null, cfgTmr = null, saltarGuardado = false;
+let lista = [], verPapelera = false, yo = null, perfiles = {}, fotos = [], urlsFotos = {};
+
+function estado(t){ $('#estado').textContent = t; }
+const enLinea = () => navigator.onLine;
+function msgError(e){
+  const m = (e && (e.message || e.error_description)) || String(e);
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'No hay conexión a internet.';
+  if(/rate limit/i.test(m)) return 'Se enviaron demasiados correos. Espera una hora o pide al administrador que te ponga la contraseña.';
+  if(/not confirmed/i.test(m)) return 'Tu correo no está confirmado. Pide al administrador que lo confirme.';
+  if(/should be different/i.test(m)) return 'La contraseña nueva debe ser distinta de la anterior.';
+  if(/weak|at least/i.test(m)) return 'La contraseña es muy débil; usa al menos 8 caracteres con letras y números.';
+  return m;
+}
+function msgEnlace(c){
+  return /otp_expired|expired/i.test(c) ? 'El enlace del correo ya venció o ya se usó. Pide uno nuevo con «¿Olvidaste tu contraseña?».'
+       : 'El enlace del correo no es válido. Pide uno nuevo con «¿Olvidaste tu contraseña?».';
+}
+function errorRed(e){
+  console.error(e);
+  estado(enLinea() ? '⚠ No se pudo subir a la nube; quedó guardado en este dispositivo' : 'Sin internet · guardado en este dispositivo');
+}
+
+/* Base de datos local del dispositivo (para trabajar sin internet) */
+const DB = (() => {
+  let p;
+  const abrir = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('avaluos-orsa', 1);
+    r.onupgradeneeded = () => { ['informes', 'fotos', 'varios'].forEach(n => r.result.createObjectStore(n)); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+  const tx = async (tienda, modo, fn) => {
+    const db = await abrir();
+    return new Promise((res, rej) => {
+      const t = db.transaction(tienda, modo), req = fn(t.objectStore(tienda));
+      t.oncomplete = () => res(req ? req.result : undefined);
+      t.onerror = () => rej(t.error);
+    });
+  };
+  return {
+    get: (t, k) => tx(t, 'readonly', s => s.get(k)),
+    set: (t, k, v) => tx(t, 'readwrite', s => { s.put(v, k); }),
+    del: (t, k) => tx(t, 'readwrite', s => { s.delete(k); }),
+    all: t => tx(t, 'readonly', s => s.getAll())
+  };
+})();
+
+function guardarConfig(){
+  if(!yo || !yo.es_admin) return;
+  config.zonas = zonas; config.logo = logo;
+  DB.set('varios', 'config', config);
+  clearTimeout(cfgTmr);
+  cfgTmr = setTimeout(async () => {
+    const {error} = await sb.from('config').update({datos: config, modificado: new Date().toISOString()}).eq('id', 1);
+    if(error) errorRed(error);
+  }, 600);
+}
+
+
+/* ---------- utilidades ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const f2 = n => n.toLocaleString('es-HN',{minimumFractionDigits:2, maximumFractionDigits:2});
+const L = n => 'L ' + f2(n);
+const lc = s => s ? s.charAt(0).toLowerCase() + s.slice(1) : s;
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const falta = t => `<span class="falta">[${esc(t)}]</span>`;
+const v = (d,k,t) => d[k] ? esc(d[k]) : falta(t || 'completar');
+function joinY(a){ a = a.filter(Boolean); if(a.length < 2) return a.join(''); return a.slice(0,-1).join(', ') + ' y ' + a[a.length-1]; }
+function plural(t){ if(PLURAL[t]) return PLURAL[t]; const s = t.toLowerCase(); return /[aeiouáéíóú]$/.test(s) ? s + 's' : s + 'es'; }
+const PALABRAS = ['cero','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez'];
+const cuenta = n => n <= 10 ? PALABRAS[n] : String(n);
+function fecha(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-').map(Number);
+  const MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  return `${d} de ${MES[m-1]} de ${y}`;
+}
+function letras(n){
+  n = Math.round(n);
+  if(n === 0) return 'cero';
+  const U = ['','un','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiún','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const D = ['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+  const C = ['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+  const c999 = x => {
+    if(x === 100) return 'cien';
+    let s = C[Math.floor(x/100)] || ''; const r = x % 100;
+    if(r){ s += s ? ' ' : ''; s += r < 30 ? U[r] : D[Math.floor(r/10)] + (r%10 ? ' y ' + U[r%10] : ''); }
+    return s;
+  };
+  const out = [], mm = Math.floor(n/1e6), mi = Math.floor((n % 1e6)/1000), r = n % 1000;
+  if(mm) out.push(mm === 1 ? 'un millón' : c999(mm) + ' millones');
+  if(mi) out.push(mi === 1 ? 'mil' : c999(mi) + ' mil');
+  if(r) out.push(c999(r));
+  return out.join(' ');
+}
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } }
+function lsSet(k,val){ try { localStorage.setItem(k, JSON.stringify(val)); } catch(e){} }
+
+/* ---------- lectura y escritura del formulario ---------- */
+function leer(){
+  const d = {};
+  form.querySelectorAll('[data-k]').forEach(el => { d[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+  return d;
+}
+function escribir(d){
+  form.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k, val = d[k] != null ? d[k] : (DEFAULTS[k] || '');
+    if(el.type === 'checkbox') el.checked = !!val; else el.value = val;
+  });
+}
+
+/* ---------- ambientes ---------- */
+function nuevoAmbiente(t){ return {tipo:t||'Dormitorio', detalle:'', nivel:'1', largo:'', ancho:'', piso:'', muros:'', cielo:'', banoPriv:false, obs:''}; }
+function pintarAmbientes(){
+  const box = $('#rooms');
+  box.innerHTML = rooms.map((r,i) => `
+  <div class="room" data-i="${i}">
+    <div class="head"><span>Ambiente ${i+1}${r.largo && r.ancho ? ' · ' + f2(num(r.largo)*num(r.ancho)) + ' m²' : ''}</span>
+      <button type="button" class="mini" data-del="${i}">Quitar</button></div>
+    <div class="grid">
+      <label>Tipo<select data-r="tipo">${TIPOS.map(t => `<option${t===r.tipo?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Detalle<input data-r="detalle" value="${esc(r.detalle)}" placeholder="principal…"></label>
+      <label>Largo (m)<input type="number" step="any" min="0" data-r="largo" value="${esc(r.largo)}"></label>
+      <label>Ancho (m)<input type="number" step="any" min="0" data-r="ancho" value="${esc(r.ancho)}"></label>
+      <label>Piso<input data-r="piso" list="lPiso" value="${esc(r.piso)}"></label>
+      <label>Paredes<input data-r="muros" list="lMuroAc" value="${esc(r.muros)}"></label>
+      <label>Cielo<input data-r="cielo" list="lCielo" value="${esc(r.cielo)}"></label>
+      <label>Nivel<input type="number" min="1" step="1" data-r="nivel" value="${esc(r.nivel)}"></label>
+      <label style="grid-column:span 2;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-r="banoPriv" style="width:auto;margin:0"${r.banoPriv?' checked':''}> Tiene baño privado</label>
+      <label style="grid-column:span 2">Observación<input data-r="obs" value="${esc(r.obs)}"></label>
+    </div>
+  </div>`).join('') || '<p class="hint">Todavía no hay ambientes.</p>';
+}
+function onRoom(e){
+  const el = e.target, card = el.closest('.room'); if(!card || !el.dataset.r) return;
+  const r = rooms[+card.dataset.i];
+  r[el.dataset.r] = el.type === 'checkbox' ? el.checked : el.value;
+  if(el.dataset.r === 'largo' || el.dataset.r === 'ancho'){
+    card.querySelector('.head span').textContent = `Ambiente ${+card.dataset.i+1}` + (r.largo && r.ancho ? ' · ' + f2(num(r.largo)*num(r.ancho)) + ' m²' : '');
+  }
+  actualizar();
+}
+$('#rooms').addEventListener('input', onRoom);
+$('#rooms').addEventListener('change', onRoom);
+$('#rooms').addEventListener('click', e => {
+  const i = e.target.dataset.del; if(i == null) return;
+  rooms.splice(+i,1); pintarAmbientes(); actualizar();
+});
+$('#bAddRoom').addEventListener('click', () => {
+  const prev = rooms[rooms.length-1], r = nuevoAmbiente();
+  if(prev){ r.piso = prev.piso; r.muros = prev.muros; r.cielo = prev.cielo; r.nivel = prev.nivel; }
+  rooms.push(r); pintarAmbientes(); actualizar();
+  const cards = document.querySelectorAll('.room'); cards[cards.length-1].querySelector('select').focus();
+});
+
+/* ---------- zonas ---------- */
+function pintarZonas(){
+  $('#zonas').innerHTML = zonas.map((z,i) => `
+    <div class="zrow" data-i="${i}">
+      <input data-z="nombre" value="${esc(z.nombre)}" placeholder="Colonia / zona">
+      <input type="number" step="any" min="0" data-z="precio" value="${esc(z.precio)}" placeholder="L/vr²">
+      <button type="button" class="mini" data-delz="${i}" title="Quitar">×</button>
+    </div>`).join('') || '<p class="hint">Agrega las zonas que trabajas con su precio por vara cuadrada.</p>';
+  pintarSelZona();
+}
+function pintarSelZona(){
+  const sel = $('#selZona'), cur = sel.value;
+  sel.innerHTML = '<option value="">— sin zona —</option>' + zonas.filter(z => z.nombre).map(z => `<option${z.nombre===cur?' selected':''}>${esc(z.nombre)}</option>`).join('');
+}
+$('#zonas').addEventListener('input', e => {
+  const row = e.target.closest('.zrow'); if(!row) return;
+  zonas[+row.dataset.i][e.target.dataset.z] = e.target.value;
+  guardarConfig(); pintarSelZona();
+});
+$('#zonas').addEventListener('click', e => {
+  const i = e.target.dataset.delz; if(i == null) return;
+  zonas.splice(+i,1); guardarConfig(); pintarZonas();
+});
+$('#bAddZona').addEventListener('click', () => { zonas.push({nombre:'',precio:''}); pintarZonas(); $('#zonas .zrow:last-child input').focus(); });
+$('#selZona').addEventListener('change', () => {
+  const z = zonas.find(z => z.nombre === $('#selZona').value);
+  if(z && z.precio) form.querySelector('[data-k="precioV2"]').value = z.precio;
+  actualizar();
+});
+
+/* ---------- logo ---------- */
+function pintarLogo(){
+  $('#logoBox').innerHTML = logo
+    ? `<img src="${logo.data}" alt="Logo"><button type="button" class="mini" id="bQuitarLogo">Quitar logo</button>`
+    : 'Sin logo.';
+  const q = $('#bQuitarLogo'); if(q) q.classList.add('solo-admin');
+}
+$('#logoBox').addEventListener('click', e => {
+  if(e.target.id !== 'bQuitarLogo') return;
+  logo = null; guardarConfig();
+  pintarLogo(); actualizar();
+});
+function aLogo(img){
+  // reducir a máx. 600 px de ancho para que el Word no pese mucho
+  const k = Math.min(1, 600 / img.naturalWidth);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return {data: cv.toDataURL('image/png'), w: cv.width, h: cv.height};
+}
+function logoPorDefecto(){
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => { try { res(aLogo(img)); } catch(e){ res(null); } };
+    img.onerror = () => res(null);
+    img.src = 'logo.png';
+  });
+}
+$('#fLogo').addEventListener('change', e => {
+  const file = e.target.files[0]; if(!file) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    logo = aLogo(img);
+    URL.revokeObjectURL(url); guardarConfig(); pintarLogo(); actualizar();
+  };
+  img.onerror = () => alert('No se pudo leer la imagen. Usa un archivo PNG o JPG.');
+  img.src = url; e.target.value = '';
+});
+function logoHTML(){
+  if(!logo) return '';
+  const h = Math.min(LOGO_ALTO, logo.h), w = Math.round(logo.w * h / logo.h);
+  return `<p class="logo"><img src="${logo.data}" width="${w}" height="${h}" alt="Logo"></p>`;
+}
+
+/* ---------- cálculos ---------- */
+function calcular(d){
+  const a = num(d.areaTerreno);
+  const tM2 = d.unidadTerreno === 'v2' ? a * M2_POR_V2 : a;
+  const tV2 = tM2 / M2_POR_V2;
+  const sumaAmb = rooms.reduce((s,r) => s + num(r.largo)*num(r.ancho), 0);
+  const cM2 = num(d.areaConst) || sumaAmb;
+  const precioV2 = num(d.precioV2);
+  const vTerreno = tV2 * precioV2;
+  const costo = num(d.costoM2), vNuevo = cM2 * costo;
+  const vida = num(d.vidaUtil) || 60, edad = num(d.edad);
+  const x = Math.min(edad / vida, 1);
+  const ross = 0.5 * (x + x*x);                       // fracción
+  const heid = (HEIDECKE[d.estado] || 0) / 100;       // fracción
+  const dep = Math.min(ross + (1 - ross) * heid, 1);
+  const vDep = vNuevo * (1 - dep);
+  const vObras = num(d.obrasMonto);
+  const fisico = vTerreno + vDep + vObras;
+  const red = num(d.redondeo) || 1;
+  const comercial = Math.round(fisico / red) * red;
+  const pct = d.pctRealiz === '' ? 80 : num(d.pctRealiz);
+  const realiz = Math.round(comercial * pct / 100 / red) * red;
+  return {tM2, tV2, sumaAmb, cM2, precioV2, vTerreno, costo, vNuevo, vida, edad, ross, heid, dep, vDep, vObras, fisico, comercial, pct, realiz};
+}
+
+/* ---------- redacción ---------- */
+function etiqueta(grupo){ // grupo = lista de ambientes del mismo tipo
+  const t = grupo[0].tipo;
+  return grupo.length > 1 ? plural(t) : lc(t);
+}
+function textoDistribucion(){
+  if(!rooms.length) return falta('agregar ambientes');
+  const orden = [], g = {};
+  rooms.forEach(r => { if(!g[r.tipo]){ g[r.tipo] = []; orden.push(r.tipo); } g[r.tipo].push(r); });
+  const partes = orden.map(t => {
+    const lst = g[t], n = lst.length;
+    let s = n > 1 ? `${cuenta(n)} ${plural(t)}` : (t === 'Otro' ? (lst[0].detalle || 'otro ambiente') : lc(t));
+    if(t === 'Otro' && n > 1) s = joinY(lst.map(r => r.detalle || 'otro ambiente'));
+    const priv = lst.filter(r => r.banoPriv).length;
+    if(priv) s += n > 1 ? ` (${priv === n ? 'todos' : (priv === 1 ? 'uno' : cuenta(priv))} con baño privado)` : ' con baño privado';
+    return s;
+  });
+  const niveles = [...new Set(rooms.map(r => r.nivel || '1'))];
+  if(niveles.length > 1){
+    const porNivel = niveles.sort().map(nv => {
+      const rs = rooms.filter(r => (r.nivel||'1') === nv), gg = {}, oo = [];
+      rs.forEach(r => { if(!gg[r.tipo]){ gg[r.tipo]=[]; oo.push(r.tipo);} gg[r.tipo].push(r); });
+      return `en el nivel ${nv}: ${joinY(oo.map(t => gg[t].length > 1 ? cuenta(gg[t].length)+' '+plural(t) : lc(t)))}`;
+    });
+    return 'El inmueble se distribuye ' + porNivel.join('; ') + '.';
+  }
+  return 'El inmueble cuenta con ' + joinY(partes) + '.';
+}
+function textoAcabado(campo, frase){
+  const g = {}, orden = [];
+  rooms.forEach(r => { const k = (r[campo]||'').trim(); if(!k) return; if(!g[k]){ g[k] = {}; orden.push(k); } (g[k][r.tipo] = g[k][r.tipo] || []).push(r); });
+  if(!orden.length) return '';
+  if(orden.length === 1 && Object.values(g[orden[0]]).flat().length === rooms.length) return `${frase} ${orden[0]} en todos los ambientes`;
+  return frase + ' ' + orden.map(k => `${k} en ${joinY(Object.values(g[k]).map(etiqueta))}`).join('; ');
+}
+function textoServicios(d){
+  const S = [['sAgua','agua potable'],['sLuz','energía eléctrica'],['sAlcant','alcantarillado sanitario'],['sPluvial','drenaje pluvial'],['sFosa','fosa séptica'],['sTel','teléfono e internet'],['sAlumbrado','alumbrado público'],['sBasura','recolección de basura'],['sTransporte','transporte público']];
+  const si = S.filter(s => d[s[0]]).map(s => s[1]);
+  let t = si.length ? `El sector cuenta con los servicios de ${joinY(si)}.` : falta('marcar servicios disponibles') + '.';
+  if(d.calle) t += ` El acceso es por calle ${esc(d.calle)}.`;
+  if(d.tipoZona) t += ` La zona es de tipo ${esc(lc(d.tipoZona))}.`;
+  if(d.equipamiento) t += ` En los alrededores se encuentra: ${esc(d.equipamiento)}.`;
+  return t;
+}
+
+/* ---------- informe ---------- */
+function informe(){
+  const d = leer(), c = calcular(d);
+  const col = [['Norte',d.colN],['Sur',d.colS],['Este',d.colE],['Oeste',d.colO]];
+  const filaAmb = rooms.map((r,i) => {
+    const a = num(r.largo)*num(r.ancho);
+    return `<tr><td>${i+1}</td><td>${esc(r.tipo)}${r.detalle ? ' ' + esc(r.detalle) : ''}${r.banoPriv ? ' (con baño privado)' : ''}</td><td class="n">${esc(r.nivel||'1')}</td>
+      <td class="n">${r.largo ? f2(num(r.largo)) : '—'}</td><td class="n">${r.ancho ? f2(num(r.ancho)) : '—'}</td><td class="n">${a ? f2(a) : '—'}</td><td class="n">${a ? f2(a/M2_POR_V2) : '—'}</td><td>${esc(r.piso)}</td></tr>`;
+  }).join('');
+  const acab = [textoAcabado('piso','Pisos de'), textoAcabado('muros','Paredes'), cap(textoAcabado('cielo','').trim())]
+    .filter(Boolean).map(s => s + '.').join(' ');
+  const ESTADO = {Nuevo:'estado nuevo', Excelente:'excelente estado de conservación', Bueno:'buen estado de conservación', Regular:'regular estado de conservación', Malo:'mal estado de conservación'};
+  const art = t => /a$/i.test(t.trim().split(' ')[0]) ? 'una' : 'un';
+  const obsAmb = rooms.filter(r => r.obs).map(r => `${r.tipo}${r.detalle ? ' ' + r.detalle : ''}: ${r.obs}`);
+  const hayVal = c.precioV2 || c.costo;
+
+  return `${logoHTML()}
+${d.empresa ? `<p class="empresa">${esc(d.empresa)}</p>` : ''}
+<h1>INFORME DE AVALÚO</h1>
+<p class="sub">${d.tipoInmueble ? esc(d.tipoInmueble) + ' — ' : ''}${v(d,'direccion','dirección')}, ${v(d,'municipio','municipio')}, ${v(d,'departamento','departamento')}<br>
+${d.fechaInf ? fecha(d.fechaInf) : falta('fecha del informe')}</p>
+
+<h2>I. DATOS GENERALES</h2>
+<table>
+<tr><th style="width:34%">Solicitante</th><td>${v(d,'solicitante')}</td></tr>
+<tr><th>Propietario</th><td>${v(d,'propietario')}</td></tr>
+<tr><th>Institución</th><td>${v(d,'institucion')}</td></tr>
+<tr><th>Propósito del avalúo</th><td>${v(d,'proposito')}</td></tr>
+<tr><th>Dirección</th><td>${v(d,'direccion')}</td></tr>
+<tr><th>Municipio / departamento</th><td>${v(d,'municipio')}, ${v(d,'departamento')}</td></tr>
+<tr><th>Clave catastral</th><td>${v(d,'catastral')}</td></tr>
+<tr><th>Matrícula / folio real</th><td>${v(d,'matricula')}</td></tr>
+<tr><th>Coordenadas</th><td>${v(d,'coordenadas')}</td></tr>
+<tr><th>Fecha de inspección</th><td>${d.fechaInsp ? fecha(d.fechaInsp) : falta('completar')}</td></tr>
+</table>
+
+<h2>II. DESCRIPCIÓN DEL TERRENO</h2>
+<p>El terreno tiene un área de <b>${c.tM2 ? f2(c.tM2) : falta('área')} m²</b>, equivalente a <b>${c.tV2 ? f2(c.tV2) : falta('área')} vr²</b>,
+de forma ${d.forma ? esc(lc(d.forma)) : falta('forma')} y topografía ${d.topografia ? esc(lc(d.topografia)) : falta('topografía')}.
+Su ubicación en la manzana es ${d.ubicManzana ? esc(lc(d.ubicManzana)) : falta('medianero / esquinero')} y el uso de suelo es ${d.usoSuelo ? esc(lc(d.usoSuelo)) : falta('uso de suelo')}.
+${d.frente || d.fondo ? `Tiene ${d.frente ? f2(num(d.frente)) + ' m de frente' : ''}${d.frente && d.fondo ? ' por ' : ''}${d.fondo ? f2(num(d.fondo)) + ' m de fondo' : ''}.` : ''}
+${d.cerco ? `Cuenta con cerco perimetral de ${esc(lc(d.cerco))}.` : ''}</p>
+<table>
+<tr><th>Colindancia</th><th>Descripción</th></tr>
+${col.map(([k,val]) => `<tr><td style="width:20%">${k}</td><td>${val ? esc(val) : falta('completar')}</td></tr>`).join('')}
+</table>
+
+<h2>III. DESCRIPCIÓN DE LA CONSTRUCCIÓN</h2>
+<p>Se trata de ${d.tipoInmueble ? art(d.tipoInmueble) + ' ' + esc(lc(d.tipoInmueble)) : falta('tipo de inmueble')} de ${esc(d.niveles || '1')} ${num(d.niveles) > 1 ? 'niveles' : 'nivel'},
+con un área de construcción de <b>${c.cM2 ? f2(c.cM2) : falta('área')} m²</b> (${c.cM2 ? f2(c.cM2 / M2_POR_V2) : '—'} vr²),
+una edad aproximada de ${d.edad !== '' ? esc(d.edad) + (num(d.edad) === 1 ? ' año' : ' años') : falta('edad')}
+y en ${d.estado ? ESTADO[d.estado] : falta('estado de conservación')}.</p>
+<p>El sistema constructivo es a base de cimentación de ${v(d,'cimentacion')}, paredes de ${v(d,'paredes')}, columnas y vigas de ${v(d,'columnas')}${d.entrepiso && !/no aplica/i.test(d.entrepiso) ? ', entrepiso de ' + esc(d.entrepiso) : ''},
+estructura de techo de ${v(d,'estTecho')} y cubierta de ${v(d,'cubierta')}.
+Las puertas son de ${v(d,'puertas')} y las ventanas de ${v(d,'ventanas')}.
+La instalación eléctrica es ${v(d,'electrica')} y la hidrosanitaria de ${v(d,'hidro')}.</p>
+${d.condiciones ? `<p>Condiciones observadas: ${esc(d.condiciones)}</p>` : ''}
+
+<h2>IV. DISTRIBUCIÓN Y ÁREAS</h2>
+<p>${textoDistribucion()}</p>
+${rooms.length ? `<table>
+<thead><tr style="mso-yfti-firstrow:yes"><th>#</th><th>Ambiente</th><th class="n">Nivel</th><th class="n">Largo (m)</th><th class="n">Ancho (m)</th><th class="n">Área (m²)</th><th class="n">Área (vr²)</th><th>Piso</th></tr></thead>
+${filaAmb}
+<tr class="tot"><td colspan="5">Total de ambientes</td><td class="n">${f2(c.sumaAmb)}</td><td class="n">${f2(c.sumaAmb / M2_POR_V2)}</td><td></td></tr>
+</table>` : ''}
+
+<h2>V. ACABADOS</h2>
+<p>${acab ? esc(acab) : falta('indicar piso, paredes y cielo en los ambientes')}</p>
+${obsAmb.length ? `<p>Observaciones por ambiente: ${esc(obsAmb.join('; '))}.</p>` : ''}
+
+<h2>VI. SERVICIOS Y ENTORNO</h2>
+<p>${textoServicios(d)}</p>
+
+<h2>VII. VALUACIÓN</h2>
+${hayVal ? `<table>
+<tr><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor unitario</th><th class="n">Valor (L)</th></tr>
+<tr><td>Terreno${d.zona ? ' (zona ' + esc(d.zona) + ')' : ''}</td><td class="n">${f2(c.tV2)} vr²</td><td class="n">${L(c.precioV2)}/vr²</td><td class="n">${f2(c.vTerreno)}</td></tr>
+<tr><td>Construcción a costo de reposición nuevo</td><td class="n">${f2(c.cM2)} m²</td><td class="n">${L(c.costo)}/m²</td><td class="n">${f2(c.vNuevo)}</td></tr>
+<tr><td>(−) Depreciación Ross-Heidecke: edad ${c.edad}/${c.vida} años, estado ${esc(d.estado || '—')}</td><td class="n">${f2(c.dep*100)} %</td><td></td><td class="n">−${f2(c.vNuevo - c.vDep)}</td></tr>
+<tr><td>Construcción depreciada</td><td></td><td></td><td class="n">${f2(c.vDep)}</td></tr>
+${c.vObras ? `<tr><td>Obras complementarias${d.obrasDesc ? ': ' + esc(d.obrasDesc) : ''}</td><td></td><td></td><td class="n">${f2(c.vObras)}</td></tr>` : ''}
+<tr class="tot"><td colspan="3">Valor físico</td><td class="n">${f2(c.fisico)}</td></tr>
+<tr class="tot"><td colspan="3">VALOR COMERCIAL (redondeado)</td><td class="n">${f2(c.comercial)}</td></tr>
+<tr class="tot"><td colspan="3">VALOR DE REALIZACIÓN INMEDIATA (${f2(c.pct)} %)</td><td class="n">${f2(c.realiz)}</td></tr>
+</table>
+<p>El valor comercial del inmueble se estima en <b>${L(c.comercial)}</b> (${cap(letras(c.comercial))} lempiras exactos) y el valor de realización inmediata en <b>${L(c.realiz)}</b> (${cap(letras(c.realiz))} lempiras exactos).</p>`
+: `<p>${falta('ingresar precio del terreno por vr² y costo de construcción por m²')}</p>`}
+
+${d.observaciones ? `<h2>VIII. OBSERVACIONES</h2><p>${esc(d.observaciones).replace(/\n/g,'<br>')}</p>` : ''}
+
+<div class="firma">______________________________<br>${d.valuador ? esc(d.valuador) : falta('nombre del valuador')}<br>${d.registro ? esc(d.registro) : 'Valuador'}</div>
+${anexoFotos()}`;
+}
+
+/* ---------- anexo fotográfico ---------- */
+function anexoFotos(){
+  if(!fotos.length) return '';
+  const celdas = fotos.map((f, i) => {
+    const r = f.ancho && f.alto ? f.alto / f.ancho : 0.75;
+    const w = Math.round(Math.min(300, 240 / r)), h = Math.round(w * r);
+    return `<td style="border:none;text-align:center;vertical-align:top;padding:6px;width:50%;font-size:9.5pt"><img src="${urlsFotos[f.id] || ''}" width="${w}" height="${h}" alt=""><br>Foto ${i + 1}${f.descripcion ? '. ' + esc(f.descripcion) : ''}</td>`;
+  });
+  let filas = '';
+  for(let i = 0; i < celdas.length; i += 2) filas += `<tr>${celdas[i]}${celdas[i + 1] || '<td style="border:none"></td>'}</tr>`;
+  return `<h2 style="page-break-before:always">ANEXO FOTOGRÁFICO</h2><table class="fotos" style="border:none">${filas}</table>`;
+}
+
+/* ---------- actualización ---------- */
+let tmr;
+function actualizar(){
+  const d = leer(), c = calcular(d);
+  $('#cTerreno').innerHTML = c.tM2 ? `<b>${f2(c.tM2)} m²</b> = <b>${f2(c.tV2)} vr²</b>` : 'Ingresa el área del terreno.';
+  $('#cConst').innerHTML = `Suma de ambientes: ${f2(c.sumaAmb)} m² (${f2(c.sumaAmb / M2_POR_V2)} vr²)` + (num(d.areaConst) ? `<br>Se usa: ${f2(c.cM2)} m²` : '');
+  $('#cPrecio').innerHTML = c.precioV2 ? `${L(c.precioV2)}/vr² = ${L(c.precioV2 / M2_POR_V2)}/m² · Terreno: <b>${L(c.vTerreno)}</b>` : 'Elige una zona o escribe el precio por vr².';
+  clearTimeout(tmr);
+  tmr = setTimeout(() => {
+    $('#rep').innerHTML = informe();
+    titulo();
+    if(saltarGuardado) saltarGuardado = false; else programarGuardado();
+  }, 150);
+}
+const fuera = el => el.type === 'file' || el.closest('#rooms') || el.closest('#zonas') || el.closest('#fotosBox');
+form.addEventListener('input', e => {
+  if(e.target.dataset.k === 'empresa' && yo && yo.es_admin){ config.empresa = e.target.value; DEFAULTS.empresa = e.target.value; guardarConfig(); }
+  if(!fuera(e.target)) actualizar();
+});
+form.addEventListener('change', e => { if(!fuera(e.target)) actualizar(); });
+
+/* ---------- guardar: primero en el dispositivo, luego en la nube ---------- */
+function titulo(){
+  const d = leer();
+  $('#tituloInf').textContent = '— ' + (d.propietario || (actualId ? 'sin propietario' : 'informe nuevo'));
+}
+function hayDatos(){
+  const d = leer();
+  return rooms.length > 0 || ['propietario', 'direccion', 'solicitante', 'areaTerreno', 'catastral'].some(k => d[k]);
+}
+function paquete(){
+  const d = leer(), c = calcular(d);
+  return {datos: {datos: d, ambientes: rooms},
+          resumen: {propietario: d.propietario, solicitante: d.solicitante, direccion: d.direccion, municipio: d.municipio, fechaInf: d.fechaInf, valor: c.comercial}};
+}
+function programarGuardado(){
+  if(!yo) return;
+  if(!actualId){ if(!hayDatos()) return; actualId = crypto.randomUUID(); autorActual = yo.id; }
+  estado('Guardando…');
+  clearTimeout(guardTmr);
+  guardTmr = setTimeout(guardarYa, 800);
+}
+async function guardarYa(){
+  clearTimeout(guardTmr); guardTmr = null;
+  if(!actualId || !yo) return;
+  const reg = Object.assign((await DB.get('informes', actualId)) || {id: actualId, autor: yo.id}, paquete(), {pendiente: true, local_mod: Date.now()});
+  await DB.set('informes', actualId, reg);
+  await subirPendientes();
+}
+let subiendo = null, otraVez = false;
+async function subirPendientes(){
+  if(subiendo){ otraVez = true; return subiendo; }
+  subiendo = (async () => {
+    try {
+      for(let vuelta = 0; vuelta < 4; vuelta++){
+        otraVez = false;
+        if(!enLinea()){ estado('Sin internet · guardado en este dispositivo'); return; }
+        for(const r of (await DB.all('informes')).filter(r => r.pendiente)){
+          const marca = r.local_mod;
+          const {data, error} = await sb.from('informes').upsert({id: r.id, datos: r.datos, resumen: r.resumen}).select('id,autor,modificado').single();
+          if(error) throw error;
+          const act = await DB.get('informes', r.id);
+          if(act && act.local_mod === marca){ Object.assign(act, {pendiente: false, modificado: data.modificado, autor: data.autor}); await DB.set('informes', r.id, act); }
+          else otraVez = true;
+        }
+        await subirFotosPendientes();
+        if(!otraVez) break;
+      }
+      const faltan = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
+      estado(faltan ? 'Subiendo…' : 'Guardado en la nube ✓');
+    } catch(e){ errorRed(e); }
+  })();
+  try { await subiendo; } finally { subiendo = null; }
+}
+async function subirFotosPendientes(){
+  const pendInf = new Set((await DB.all('informes')).filter(r => r.pendiente).map(r => r.id));
+  for(const f of await DB.all('fotos')){
+    if(pendInf.has(f.informe_id)) continue;            // primero debe subir el informe
+    if(f.borrar){
+      if(f.subida){
+        await sb.storage.from('fotos').remove([f.ruta]);
+        const {error} = await sb.from('fotos').delete().eq('id', f.id);
+        if(error) throw error;
+      }
+      await DB.del('fotos', f.id);
+      continue;
+    }
+    if(!f.subida){
+      const ruta = `${f.informe_id}/${f.id}.jpg`;
+      const up = await sb.storage.from('fotos').upload(ruta, f.blob, {contentType: 'image/jpeg', upsert: false});
+      if(up.error && !/exist|duplicate/i.test(up.error.message || '')) throw up.error;
+      const {error} = await sb.from('fotos').upsert({id: f.id, informe_id: f.informe_id, ruta, descripcion: f.descripcion || '', orden: f.orden || 0, ancho: f.ancho, alto: f.alto});
+      if(error) throw error;
+      const act = await DB.get('fotos', f.id);
+      if(act){
+        act.meta = act.descripcion !== f.descripcion || act.orden !== f.orden;
+        Object.assign(act, {subida: true, ruta}); await DB.set('fotos', f.id, act);
+        if(act.meta) otraVez = true;
+        const enPantalla = fotos.find(x => x.id === f.id); if(enPantalla){ enPantalla.subida = true; enPantalla.ruta = ruta; marcarFoto(f.id); }
+      }
+    } else if(f.meta){
+      const {error} = await sb.from('fotos').update({descripcion: f.descripcion || '', orden: f.orden || 0}).eq('id', f.id);
+      if(error) throw error;
+      const act = await DB.get('fotos', f.id);
+      if(act && act.descripcion === f.descripcion && act.orden === f.orden){ act.meta = false; await DB.set('fotos', f.id, act); }
+      else otraVez = true;
+    }
+  }
+}
+window.addEventListener('online', () => { estado('Conectado · subiendo…'); subirPendientes(); });
+window.addEventListener('offline', () => estado('Sin internet · se guarda en este dispositivo'));
+setInterval(() => { if(yo && enLinea()) subirPendientes(); }, 60000);
+
+/* ---------- fotos ---------- */
+function comprimir(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => b ? res({blob: b, ancho: cv.width, alto: cv.height}) : rej(new Error('No se pudo comprimir')), 'image/jpeg', 0.72);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen')); };
+    img.src = url;
+  });
+}
+function urlDe(f){ return urlsFotos[f.id] || (urlsFotos[f.id] = URL.createObjectURL(f.blob)); }
+function pintarFotos(lst){
+  fotos = lst.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  fotos.forEach(urlDe);
+  $('#fotosBox').innerHTML = fotos.length ? fotos.map((f, i) => `
+    <div class="foto" data-id="${f.id}">
+      <img src="${urlsFotos[f.id]}" alt="Foto ${i + 1}">
+      <span class="fest" title="${f.subida ? 'En la nube' : 'Pendiente de subir'}">${f.subida ? '☁' : '⏳'}</span>
+      <input data-fd value="${esc(f.descripcion || '')}" placeholder="Foto ${i + 1}: descripción">
+      <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
+    </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
+  $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
+  $('#rep').innerHTML = informe();
+}
+function marcarFoto(id){
+  const s = document.querySelector(`.foto[data-id="${id}"] .fest`);
+  if(s){ s.textContent = '☁'; s.title = 'En la nube'; }
+}
+async function cargarFotos(id){
+  Object.values(urlsFotos).forEach(u => URL.revokeObjectURL(u)); urlsFotos = {};
+  let locales = (await DB.all('fotos')).filter(f => f.informe_id === id && !f.borrar);
+  if(actualId === id) pintarFotos(locales);
+  if(!enLinea()) return;
+  try {
+    const {data, error} = await sb.from('fotos').select('*').eq('informe_id', id).order('orden');
+    if(error) throw error;
+    const enNube = new Set(data.map(r => r.id));
+    for(const f of locales.filter(f => f.subida && !enNube.has(f.id))) await DB.del('fotos', f.id);   // otro la quitó
+    locales = locales.filter(f => !f.subida || enNube.has(f.id));
+    const ids = new Set(locales.map(f => f.id));
+    for(const r of data){
+      const loc = locales.find(f => f.id === r.id);
+      if(loc){ if(!loc.meta){ loc.descripcion = r.descripcion; loc.orden = r.orden; await DB.set('fotos', loc.id, loc); } continue; }
+      if(ids.has(r.id)) continue;
+      const dl = await sb.storage.from('fotos').download(r.ruta);
+      if(dl.error) continue;
+      const rec = {id: r.id, informe_id: id, blob: dl.data, descripcion: r.descripcion, orden: r.orden, ancho: r.ancho, alto: r.alto, subida: true, ruta: r.ruta};
+      await DB.set('fotos', r.id, rec); locales.push(rec);
+    }
+    if(actualId === id) pintarFotos(locales);
+  } catch(e){ console.warn('fotos', e); }
+}
+async function agregarFotos(files){
+  files = [...files]; if(!files.length) return;
+  if(!actualId){ actualId = crypto.randomUUID(); autorActual = yo.id; }
+  await guardarYa();
+  let orden = fotos.length ? Math.max(...fotos.map(f => f.orden || 0)) + 1 : 0;
+  estado('Procesando fotos…');
+  const id = actualId;
+  for(const file of files){
+    try {
+      const {blob, ancho, alto} = await comprimir(file);
+      const rec = {id: crypto.randomUUID(), informe_id: id, blob, descripcion: '', orden: orden++, ancho, alto, subida: false};
+      await DB.set('fotos', rec.id, rec);
+      if(actualId === id) fotos.push(rec);
+    } catch(e){ alert('No se pudo leer una de las fotos: ' + e.message); }
+  }
+  if(actualId === id) pintarFotos(fotos);
+  subirPendientes();
+}
+$('#fCamara').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
+$('#fGaleria').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
+let fotoTmr;
+$('#fotosBox').addEventListener('input', async e => {
+  if(!e.target.hasAttribute('data-fd')) return;
+  const f = fotos.find(x => x.id === e.target.closest('.foto').dataset.id); if(!f) return;
+  f.descripcion = e.target.value; if(f.subida) f.meta = true;
+  await DB.set('fotos', f.id, f);
+  clearTimeout(fotoTmr);
+  fotoTmr = setTimeout(() => { $('#rep').innerHTML = informe(); subirPendientes(); }, 800);
+});
+$('#fotosBox').addEventListener('click', async e => {
+  const card = e.target.closest('.foto'); if(!card) return;
+  const i = fotos.findIndex(x => x.id === card.dataset.id); if(i < 0) return;
+  if(e.target.hasAttribute('data-fx')){
+    if(!confirm('¿Quitar esta foto del informe?')) return;
+    const f = fotos[i]; f.borrar = true; await DB.set('fotos', f.id, f);
+    fotos.splice(i, 1); pintarFotos(fotos); subirPendientes();
+  } else if(e.target.dataset.fm){
+    const j = i + Number(e.target.dataset.fm); if(j < 0 || j >= fotos.length) return;
+    [fotos[i], fotos[j]] = [fotos[j], fotos[i]];
+    for(let k = 0; k < fotos.length; k++){ if(fotos[k].orden !== k){ fotos[k].orden = k; if(fotos[k].subida) fotos[k].meta = true; await DB.set('fotos', fotos[k].id, fotos[k]); } }
+    pintarFotos(fotos); subirPendientes();
+  }
+});
+
+/* ---------- abrir, nuevo, lista ---------- */
+function cargar(obj){
+  escribir(obj.datos || {});
+  rooms = (obj.ambientes || []).map(r => Object.assign(nuevoAmbiente(), r));
+  pintarZonas();
+  if(obj.datos && obj.datos.zona) $('#selZona').value = obj.datos.zona;
+  pintarAmbientes(); actualizar();
+}
+async function abrirInforme(id){
+  if(guardTmr) await guardarYa();
+  let reg = await DB.get('informes', id);
+  if(enLinea() && !(reg && reg.pendiente)){
+    const {data, error} = await sb.from('informes').select('*').eq('id', id).maybeSingle();
+    if(error) throw error;
+    if(!data) throw new Error('Este informe ya no existe en la nube.');
+    reg = {id, datos: data.datos, resumen: data.resumen, modificado: data.modificado, autor: data.autor, pendiente: false};
+    await DB.set('informes', id, reg);
+  }
+  if(!reg) throw new Error('Este informe no está guardado en este dispositivo y no hay internet.');
+  actualId = id; autorActual = reg.autor; saltarGuardado = true;
+  fotos = []; cargar(reg.datos || {});
+  DB.set('varios', 'ultimo', id);
+  estado('');
+  await cargarFotos(id);
+}
+async function nuevoInforme(){
+  if(guardTmr) await guardarYa();
+  actualId = null; autorActual = null; saltarGuardado = true;
+  Object.values(urlsFotos).forEach(u => URL.revokeObjectURL(u)); urlsFotos = {};
+  pintarFotos([]);
+  escribir({}); rooms = []; pintarZonas(); pintarAmbientes(); actualizar();
+  DB.del('varios', 'ultimo'); estado('');
+}
+const fechaHora = iso => { const t = new Date(iso); return isNaN(t) ? '' : t.toLocaleString('es-HN', {dateStyle: 'short', timeStyle: 'short'}); };
+const puedeBorrar = autor => yo && (yo.es_admin || autor === yo.id);
+async function traerLista(){
+  let filas = null;
+  if(enLinea()){
+    const {data, error} = await sb.from('informes').select('id,autor,resumen,modificado,eliminado_en').order('modificado', {ascending: false});
+    if(!error){ filas = data; DB.set('varios', 'lista', data); } else console.warn(error);
+  }
+  if(!filas) filas = (await DB.get('varios', 'lista')) || [];
+  for(const r of (await DB.all('informes')).filter(r => r.pendiente)){
+    const f = filas.find(x => x.id === r.id);
+    if(f){ f.resumen = r.resumen; f.pendiente = true; }
+    else filas.unshift({id: r.id, autor: r.autor || yo.id, resumen: r.resumen, modificado: new Date(r.local_mod).toISOString(), eliminado_en: null, pendiente: true});
+  }
+  return filas;
+}
+async function abrirLista(){
+  if(guardTmr) await guardarYa();
+  $('#tablaLista').innerHTML = '<p class="hint">Cargando…</p>';
+  $('#panelLista').hidden = false;
+  lista = await traerLista();
+  $('#buscar').value = ''; pintarLista();
+}
+function cerrarLista(){ $('#panelLista').hidden = true; }
+function pintarLista(){
+  const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = norm($('#buscar').value.trim());
+  $('#bPapelera').textContent = verPapelera ? '← Volver a informes' : 'Papelera';
+  $('#tituloLista').textContent = verPapelera ? 'Papelera' : 'Informes';
+  const filas = lista.filter(x => !!x.eliminado_en === verPapelera)
+    .filter(x => !q || norm(JSON.stringify(x.resumen || {}) + ' ' + (perfiles[x.autor] || '')).includes(q));
+  $('#tablaLista').innerHTML = filas.length ? `<table class="tlista">
+    <tr><th>Propietario</th><th>Ubicación</th><th class="n">Valor comercial</th><th>Hecho por</th><th>Modificado</th><th></th></tr>
+    ${filas.map(x => { const r = x.resumen || {}; return `<tr data-id="${esc(x.id)}"${x.id === actualId ? ' class="actual"' : ''}>
+      <td><b>${esc(r.propietario || '(sin propietario)')}</b>${r.solicitante ? `<br><span class="hint">Solicita: ${esc(r.solicitante)}</span>` : ''}${x.pendiente ? '<br><span class="hint">⏳ sin subir a la nube</span>' : ''}</td>
+      <td>${esc([r.direccion, r.municipio].filter(Boolean).join(', '))}</td>
+      <td class="n">${r.valor ? L(r.valor) : ''}</td>
+      <td>${esc(perfiles[x.autor] || '')}</td>
+      <td>${fechaHora(x.modificado)}</td>
+      <td class="acc">${verPapelera
+        ? (puedeBorrar(x.autor) ? '<button type="button" class="add" data-acc="restaurar">Restaurar</button>' : '')
+        : `<button type="button" class="add" data-acc="abrir">Abrir</button>
+           <button type="button" class="mini" data-acc="dup">Duplicar</button>
+           ${puedeBorrar(x.autor) ? '<button type="button" class="mini" data-acc="del">Eliminar</button>' : ''}`}</td></tr>`; }).join('')}
+    </table>` : `<p class="hint">${verPapelera ? 'La papelera está vacía.' : (q ? 'Ningún informe coincide con la búsqueda.' : 'Todavía no hay informes. Pulsa “+ Nuevo informe”.')}</p>`;
+}
+$('#buscar').addEventListener('input', pintarLista);
+$('#bLista').addEventListener('click', () => abrirLista().catch(e => alert(msgError(e))));
+$('#bCerrarL').addEventListener('click', cerrarLista);
+$('#bPapelera').addEventListener('click', () => { verPapelera = !verPapelera; pintarLista(); });
+$('#panelLista').addEventListener('click', e => { if(e.target.id === 'panelLista') cerrarLista(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#panelLista').hidden) cerrarLista(); });
+$('#bNuevoL').addEventListener('click', () => { nuevoInforme(); cerrarLista(); });
+$('#tablaLista').addEventListener('click', async e => {
+  const acc = e.target.dataset.acc; if(!acc) return;
+  const id = e.target.closest('tr').dataset.id, item = lista.find(x => x.id === id) || {};
+  const nombre = (item.resumen && item.resumen.propietario) || 'sin propietario';
+  e.target.disabled = true;
+  try {
+    if(acc === 'abrir'){ await abrirInforme(id); cerrarLista(); }
+    else if(acc === 'dup'){
+      await abrirInforme(id);
+      actualId = crypto.randomUUID(); autorActual = yo.id;
+      pintarFotos([]);
+      await guardarYa(); estado('Copia creada ✓ (sin fotos)'); cerrarLista();
+    } else if(acc === 'del' || acc === 'restaurar'){
+      if(!enLinea()) throw new Error('Para eliminar o restaurar se necesita internet.');
+      if(acc === 'del' && !confirm(`¿Eliminar el informe de ${nombre}?\n\nSe moverá a la Papelera y se puede restaurar.`)) return;
+      const {error} = await sb.from('informes').update({eliminado_en: acc === 'del' ? new Date().toISOString() : null}).eq('id', id);
+      if(error) throw error;
+      if(acc === 'del' && id === actualId) await nuevoInforme();
+      lista = await traerLista(); pintarLista();
+    }
+  } catch(err){ alert('No se pudo completar: ' + msgError(err)); }
+  finally { e.target.disabled = false; }
+});
+
+/* ---------- archivos ---------- */
+function nombreArchivo(ext){
+  const d = leer();
+  return ('Avaluo ' + (d.propietario || d.direccion || 'sin nombre')).replace(/[\\/:*?"<>|]+/g, '').slice(0, 60).trim() + ext;
+}
+function descargar(nombre, contenido, tipo){
+  const url = URL.createObjectURL(new Blob(contenido, {type: tipo}));
+  const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+}
+const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+$('#fAbrir').addEventListener('change', e => {
+  const file = e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let obj;
+    try { obj = JSON.parse(rd.result); } catch(err){ alert('El archivo no es un avalúo guardado por este programa.'); return; }
+    await nuevoInforme();
+    actualId = crypto.randomUUID(); autorActual = yo.id; saltarGuardado = true;
+    cargar(obj.datos && obj.datos.datos ? obj.datos : obj);
+    await guardarYa(); estado('Importado ✓');
+  };
+  rd.readAsText(file); e.target.value = '';
+  $('#menu').open = false;
+});
+$('#bWord').addEventListener('click', async () => {
+  try {
+    estado('Preparando Word…');
+    $('#rep').innerHTML = informe();
+    const css = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('.rep'))
+      .map(t => t.replace(/^\.rep\s*\{/, 'body{').replace(/\.rep /g, '').replace(/tr\.tot td/, 'td.tot')).join('\n');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>Informe de avalúo</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>@page Section1{size:8.5in 11.0in;margin:1in 1in 1in 1in}div.Section1{page:Section1}${css}
+body,div,p,h1,h2,table,td,th,b,span,br{font-family:Arial,sans-serif;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-fareast-font-family:Arial}</style></head>
+<body><div class="Section1">${$('#rep').innerHTML.replace(/<tr class="tot">([\s\S]*?)<\/tr>/g, (m, cells) => '<tr>' + cells.replace(/<td/g, '<td style="font-weight:bold;background:#fdeee8"') + '</tr>')}</div></body></html>`;
+    // MHTML: página + imágenes (logo y fotos) en un solo archivo .doc
+    const linea76 = s => s.replace(/.{76}/g, '$&\r\n');
+    const b64 = s => linea76(btoa(unescape(encodeURIComponent(s))));
+    let cuerpo = html; const partes = [];
+    if(logo){ cuerpo = cuerpo.split(logo.data).join('logo.png'); partes.push(['image/png', 'logo.png', linea76(logo.data.split(',')[1])]); }
+    for(let i = 0; i < fotos.length; i++){
+      const u = urlsFotos[fotos[i].id]; if(!u) continue;
+      cuerpo = cuerpo.split(u).join(`foto_${i + 1}.jpg`);
+      partes.push(['image/jpeg', `foto_${i + 1}.jpg`, linea76(await blobB64(fotos[i].blob))]);
+    }
+    const B = '----=_ParteAvaluo';
+    let mht = `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${B}"; type="text/html"\r\n\r\n`
+            + `--${B}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/avaluo.htm\r\n\r\n${b64(cuerpo)}\r\n`;
+    partes.forEach(([tipo, nom, datos]) => { mht += `--${B}\r\nContent-Type: ${tipo}\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/${nom}\r\n\r\n${datos}\r\n`; });
+    mht += `--${B}--\r\n`;
+    descargar(nombreArchivo('.doc'), [mht], 'application/msword');
+    estado('Word descargado ✓');
+  } catch(e){ estado(''); alert('No se pudo crear el Word: ' + msgError(e)); }
+});
+$('#bPdf').addEventListener('click', () => { $('#rep').innerHTML = informe(); window.print(); });
+$('#bNuevo').addEventListener('click', () => nuevoInforme());
+$('#bEjemplo').addEventListener('click', async () => {
+  $('#menu').open = false;
+  await nuevoInforme(); saltarGuardado = true; cargar(EJEMPLO);
+  estado('Ejemplo (se guarda si lo modificas)');
+});
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.body.dataset.vista = b.dataset.vista;
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  window.scrollTo(0, 0);
+}));
+new ResizeObserver(() => document.documentElement.style.setProperty('--alto-header', document.querySelector('header').offsetHeight + 'px')).observe(document.querySelector('header'));
+document.addEventListener('click', e => { const m = $('#menu'); if(m.open && !m.contains(e.target)) m.open = false; });
+
+const EJEMPLO = {
+  datos:{solicitante:'Juan Pérez', propietario:'María López', institucion:'Banco Atlántida', proposito:'Garantía hipotecaria',
+    direccion:'Colonia Ejemplo, bloque B, casa 12', municipio:'Distrito Central', departamento:'Francisco Morazán',
+    catastral:'0801-000-00000', matricula:'0000000', coordenadas:'', fechaInsp:'2026-11-24', fechaInf:'2026-11-25',
+    valuador:'Nombre del valuador', registro:'',
+    areaTerreno:'200', unidadTerreno:'v2', frente:'10', fondo:'14', forma:'Regular (rectangular)', topografia:'Plana',
+    ubicManzana:'Medianero', usoSuelo:'Habitacional', colN:'Calle de acceso', colS:'Lote 22', colE:'Lote 11', colO:'Lote 13', cerco:'Muro de bloque con verja',
+    tipoInmueble:'Vivienda unifamiliar', niveles:'1', edad:'12', estado:'Bueno', areaConst:'92',
+    cimentacion:'zapata corrida de concreto reforzado', paredes:'bloque de concreto repellado, pulido y pintado', columnas:'concreto reforzado',
+    entrepiso:'no aplica', estTecho:'canaleta de acero', cubierta:'lámina de aluzinc', puertas:'tambor de madera', ventanas:'vidrio y aluminio tipo francesa',
+    electrica:'empotrada en tubería conduit', hidro:'tubería PVC empotrada', condiciones:'No se observan grietas ni humedad de importancia.',
+    sAgua:true, sLuz:true, sAlcant:true, sAlumbrado:true, sBasura:true, sTransporte:true, calle:'pavimentada de concreto', tipoZona:'Residencial',
+    equipamiento:'escuela, centro de salud y supermercado a menos de 1 km',
+    zona:'', precioV2:'1500', costoM2:'9500', vidaUtil:'60', obrasDesc:'muro perimetral y portón', obrasMonto:'45000', pctRealiz:'80', redondeo:'1000',
+    observaciones:'Datos de ejemplo para probar el programa.'},
+  ambientes:[
+    {tipo:'Sala', largo:'4', ancho:'3.5', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso'},
+    {tipo:'Comedor', largo:'3', ancho:'3', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso'},
+    {tipo:'Cocina', largo:'3', ancho:'2.5', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso'},
+    {tipo:'Dormitorio', detalle:'principal', largo:'4', ancho:'3.5', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso', banoPriv:true},
+    {tipo:'Dormitorio', largo:'3', ancho:'3', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso'},
+    {tipo:'Dormitorio', largo:'3', ancho:'2.8', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'cielo falso de tabla yeso'},
+    {tipo:'Baño', detalle:'privado', largo:'2', ancho:'1.5', piso:'cerámica', muros:'enchapadas con cerámica', cielo:'cielo falso de PVC'},
+    {tipo:'Baño', detalle:'social', largo:'2', ancho:'1.5', piso:'cerámica', muros:'enchapadas con cerámica', cielo:'cielo falso de PVC'},
+    {tipo:'Balcón', largo:'3', ancho:'1.2', piso:'cerámica', muros:'repelladas, pulidas y pintadas', cielo:'sin cielo falso'},
+    {tipo:'Lavandería', largo:'2', ancho:'2', piso:'concreto pulido', muros:'repelladas y pintadas', cielo:'sin cielo falso', obs:'área techada exterior'}
+  ]
+};
+
+/* ---------- acceso (inicio de sesión) ---------- */
+function mostrarAcceso(modo, msg){
+  $('#acceso').hidden = false;
+  $('#fLogin').hidden = modo !== 'login';
+  $('#fClave').hidden = modo !== 'clave';
+  $('#aMsg').textContent = msg || '';
+  $('#aMsg').className = 'amsg';
+  setTimeout(() => { const el = modo === 'clave' ? $('#cNombre') : $('#lCorreo'); if(el) el.focus(); }, 50);
+}
+function avisoAcceso(t, ok){ $('#aMsg').textContent = t; $('#aMsg').className = 'amsg' + (ok ? ' ok' : ''); }
+$('#fLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; avisoAcceso('Entrando…', true);
+  try {
+    const {data, error} = await sb.auth.signInWithPassword({email: $('#lCorreo').value.trim(), password: $('#lClave').value});
+    if(error) throw error;
+    $('#lClave').value = '';
+    await entrar(data.user);
+  } catch(err){
+    avisoAcceso(/invalid login/i.test(err.message || '') ? 'Correo o contraseña incorrectos.' : msgError(err));
+  } finally { btn.disabled = false; }
+});
+$('#bOlvide').addEventListener('click', async () => {
+  const correo = $('#lCorreo').value.trim();
+  if(!correo){ avisoAcceso('Escribe tu correo arriba y vuelve a pulsar aquí.'); return; }
+  const {error} = await sb.auth.resetPasswordForEmail(correo, {redirectTo: location.origin + location.pathname});
+  avisoAcceso(error ? msgError(error) : 'Te enviamos un correo con un enlace para crear una contraseña nueva.', !error);
+});
+$('#fClave').addEventListener('submit', async e => {
+  e.preventDefault();
+  const c1 = $('#cClave1').value, c2 = $('#cClave2').value;
+  if(c1.length < 8){ avisoAcceso('La contraseña debe tener al menos 8 caracteres.'); return; }
+  if(c1 !== c2){ avisoAcceso('Las dos contraseñas no coinciden.'); return; }
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+  try {
+    const {data, error} = await sb.auth.updateUser({password: c1});
+    if(error) throw error;
+    const nombre = $('#cNombre').value.trim();
+    if(nombre) await sb.from('perfiles').update({nombre}).eq('id', data.user.id);
+    $('#cClave1').value = $('#cClave2').value = '';
+    history.replaceState(null, '', location.pathname);
+    await entrar(data.user);
+  } catch(err){ avisoAcceso(msgError(err)); }
+  finally { btn.disabled = false; }
+});
+$('#bSalir').addEventListener('click', async () => {
+  $('#menu').open = false;
+  if(guardTmr) await guardarYa();
+  const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
+  if(pend && !confirm('Hay cambios que todavía no se han subido a la nube. Si cierras sesión se suben la próxima vez que entres en este dispositivo.\n\n¿Cerrar sesión de todos modos?')) return;
+  await sb.auth.signOut();
+  yo = null; location.reload();
+});
+
+async function entrar(user){
+  $('#acceso').hidden = true;
+  yo = await DB.get('varios', 'yo');
+  if(enLinea()){
+    const pr = await sb.from('perfiles').select('id,nombre,correo,es_admin,activo').eq('id', user.id).maybeSingle();
+    if(!pr.error && pr.data){ yo = pr.data; DB.set('varios', 'yo', yo); }
+    else if(!pr.error && !pr.data){
+      mostrarAcceso('login', 'Tu usuario no tiene perfil en el sistema. Pide al administrador que lo revise.');
+      await sb.auth.signOut(); return;
+    }
+    const pf = await sb.from('perfiles').select('id,nombre');
+    if(!pf.error){ perfiles = Object.fromEntries(pf.data.map(p => [p.id, p.nombre])); DB.set('varios', 'perfiles', perfiles); }
+    const cf = await sb.from('config').select('datos').eq('id', 1).maybeSingle();
+    if(!cf.error && cf.data){ config = cf.data.datos || {}; DB.set('varios', 'config', config); }
+  }
+  if(!yo || yo.id !== user.id) yo = {id: user.id, nombre: user.email, correo: user.email, es_admin: false, activo: true};
+  if(yo.activo === false){ await sb.auth.signOut(); mostrarAcceso('login', 'Tu usuario está desactivado. Habla con el administrador.'); return; }
+  if(!Object.keys(perfiles).length) perfiles = (await DB.get('varios', 'perfiles')) || {};
+  if(!Object.keys(config).length) config = (await DB.get('varios', 'config')) || {};
+  zonas = config.zonas || []; logo = config.logo || null;
+  DEFAULTS.empresa = config.empresa || EMPRESA_DEF;
+  if(!logo){ logo = await logoPorDefecto(); if(logo && yo.es_admin) guardarConfig(); }
+  document.body.classList.toggle('es-admin', !!yo.es_admin);
+  $('#usuario').textContent = (yo.nombre || yo.correo) + (yo.es_admin ? ' · administrador' : '');
+  pintarLogo(); pintarZonas();
+  subirPendientes();
+  const ultimo = await DB.get('varios', 'ultimo');
+  let ok = false;
+  if(ultimo){ try { await abrirInforme(ultimo); ok = true; } catch(e){ console.warn(e); } }
+  if(!ok){ await nuevoInforme(); abrirLista(); }
+}
+
+/* ---------- inicio ---------- */
+(async function iniciar(){
+  escribir({}); pintarAmbientes(); pintarZonas(); pintarFotos([]);
+  if(!NUBE.url){ mostrarAcceso('login', 'Falta config.js con los datos del proyecto.'); return; }
+  const {data: {session}} = await sb.auth.getSession();
+  if(session && (TIPO_ENLACE === 'invite' || TIPO_ENLACE === 'recovery')){ mostrarAcceso('clave'); return; }
+  if(ERROR_ENLACE) history.replaceState(null, '', location.pathname);
+  if(!session){ mostrarAcceso('login', ERROR_ENLACE ? msgEnlace(ERROR_ENLACE) : ''); return; }
+  await entrar(session.user);
+})();
+sb.auth.onAuthStateChange(ev => { if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); });
+
+if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+}
+})();
+</script>
+</body>
+</html>
