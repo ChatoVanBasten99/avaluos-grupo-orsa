@@ -78,6 +78,16 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
 .fotobar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .fotobar label.add{display:inline-block;color:#fff;font-size:14px}
 .fotobar label.add.sec2{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.fsec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.fsec .fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(--accent);color:var(--accent);background:#fff;border-radius:6px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer}
+.fsec .th{position:relative;width:64px;height:64px}
+.fsec.grande .th{width:160px;height:120px}
+.fsec .th img{width:100%;height:100%;object-fit:cover;border-radius:5px;border:1px solid var(--line);display:block}
+.fsec .th button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#1c1c1e;color:#fff;font-size:13px;line-height:16px;padding:0;cursor:pointer}
+.foto select{width:100%;margin-top:4px;font-size:12px}
+.rep .portada{text-align:center;font-size:9.5pt;color:#444;margin:6px 0 0}
+.rep .portada img{max-width:100%;height:auto;border:1px solid #ccc}
+.rep h3{font-size:10.5pt;margin:12px 0 4px;color:#c8441a;page-break-after:avoid}
 .fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .foto{position:relative;border:1px solid var(--line);border-radius:6px;padding:6px;background:#faf8f6}
 .foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block}
@@ -228,6 +238,11 @@ body:not(.es-admin) #zonas .mini{display:none}
   <label class="full">Registro / colegiación del valuador<input data-k="registro"></label>
 </div></details>
 
+<details open><summary>Fachada (sale en la portada)</summary><div class="body">
+  <div class="fsec grande" data-sec="fachada" data-txt="Foto de la fachada"></div>
+  <p class="hint">La primera foto de fachada sale grande en la primera página del informe.</p>
+</div></details>
+
 <details open><summary>2. Terreno</summary><div class="body grid">
   <label>Área del terreno<input type="number" step="any" min="0" data-k="areaTerreno"></label>
   <label>Unidad en que la ingresas<select data-k="unidadTerreno"><option value="m2">m²</option><option value="v2">vr²</option></select></label>
@@ -243,6 +258,7 @@ body:not(.es-admin) #zonas .mini{display:none}
   <label>Colinda al este<input data-k="colE"></label>
   <label>Colinda al oeste<input data-k="colO"></label>
   <label class="full">Cerco perimetral<input data-k="cerco" list="lCerco"></label>
+  <div class="full fsec" data-sec="terreno"></div>
 </div></details>
 
 <details open><summary>3. Construcción y estructura</summary><div class="body grid">
@@ -264,6 +280,7 @@ body:not(.es-admin) #zonas .mini{display:none}
   <label>Instalación eléctrica<input data-k="electrica" list="lElec"></label>
   <label>Instalación hidrosanitaria<input data-k="hidro" list="lHidro"></label>
   <label class="full">Condiciones observadas (grietas, humedad, filtraciones, etc.)<textarea data-k="condiciones"></textarea></label>
+  <div class="full fsec" data-sec="construccion"></div>
 </div></details>
 
 <details open><summary>4. Ambientes (cuartos y salas)</summary><div class="body">
@@ -289,6 +306,7 @@ body:not(.es-admin) #zonas .mini{display:none}
     <label>Tipo de zona<input data-k="tipoZona" list="lTipoZona"></label>
     <label class="full">Equipamiento cercano (escuelas, centros de salud, comercios)<input data-k="equipamiento"></label>
   </div>
+  <div class="fsec" data-sec="entorno"></div>
 </div></details>
 
 <details><summary>6. Precios por zona</summary><div class="body">
@@ -320,7 +338,7 @@ body:not(.es-admin) #zonas .mini{display:none}
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint">Las fotos se comprimen y se suben a la nube (⏳ pendiente, ☁ subida). Escribe una descripción corta, por ejemplo «Fachada principal». Salen en el anexo fotográfico del informe.</p>
+  <p class="hint">Aquí están todas las fotos del informe. Las que toma en cada sección (fachada, terreno, cada ambiente…) ya quedan asignadas; puede cambiarlas con la lista «Sección». En el anexo fotográfico salen agrupadas por sección. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 </form>
@@ -383,6 +401,7 @@ const TIPO_ENLACE = HASH.get('type');   // invite / recovery
 const ERROR_ENLACE = HASH.get('error_code') || HASH.get('error');
 let config = {}, actualId = null, autorActual = null, guardTmr = null, cfgTmr = null, saltarGuardado = false;
 let lista = [], verPapelera = false, yo = null, perfiles = {}, fotos = [], urlsFotos = {};
+let fotoSec = {};   // id de foto -> sección: fachada, terreno, construccion, entorno, amb:<id del ambiente>; sin sección = otras
 
 function estado(t){ $('#estado').textContent = t; }
 const enLinea = () => navigator.onLine;
@@ -495,7 +514,7 @@ function escribir(d){
 }
 
 /* ---------- ambientes ---------- */
-function nuevoAmbiente(t){ return {tipo:t||'Dormitorio', detalle:'', nivel:'1', largo:'', ancho:'', piso:'', muros:'', cielo:'', banoPriv:false, obs:''}; }
+function nuevoAmbiente(t){ return {rid: crypto.randomUUID().slice(0, 8), tipo:t||'Dormitorio', detalle:'', nivel:'1', largo:'', ancho:'', piso:'', muros:'', cielo:'', banoPriv:false, obs:''}; }
 function pintarAmbientes(){
   const box = $('#rooms');
   box.innerHTML = rooms.map((r,i) => `
@@ -514,7 +533,9 @@ function pintarAmbientes(){
       <label style="grid-column:span 2;display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-r="banoPriv" style="width:auto;margin:0"${r.banoPriv?' checked':''}> Tiene baño privado</label>
       <label style="grid-column:span 2">Observación<input data-r="obs" value="${esc(r.obs)}"></label>
     </div>
+    <div class="fsec" data-sec="amb:${r.rid}"></div>
   </div>`).join('') || '<p class="hint">Todavía no hay ambientes.</p>';
+  if(fotos.length) pintarFotos(fotos); else pintarSecciones();
 }
 function onRoom(e){
   const el = e.target, card = el.closest('.room'); if(!card || !el.dataset.r) return;
@@ -523,6 +544,7 @@ function onRoom(e){
   if(el.dataset.r === 'largo' || el.dataset.r === 'ancho'){
     card.querySelector('.head span').textContent = `Ambiente ${+card.dataset.i+1}` + (r.largo && r.ancho ? ' · ' + f2(num(r.largo)*num(r.ancho)) + ' m²' : '');
   }
+  if(e.type === 'change' && (el.dataset.r === 'tipo' || el.dataset.r === 'detalle') && fotos.length) pintarFotos(fotos);
   actualizar();
 }
 $('#rooms').addEventListener('input', onRoom);
@@ -703,8 +725,8 @@ ${d.empresa ? `<p class="empresa">${esc(d.empresa)}</p>` : ''}
 <h1>INFORME DE AVALÚO</h1>
 <p class="sub">${d.tipoInmueble ? esc(d.tipoInmueble) + ' — ' : ''}${v(d,'direccion','dirección')}, ${v(d,'municipio','municipio')}, ${v(d,'departamento','departamento')}<br>
 ${d.fechaInf ? fecha(d.fechaInf) : falta('fecha del informe')}</p>
-
-<h2>I. DATOS GENERALES</h2>
+${portadaFoto()}
+<h2${fotoPortada() ? ' style="page-break-before:always"' : ''}>I. DATOS GENERALES</h2>
 <table>
 <tr><th style="width:34%">Solicitante</th><td>${v(d,'solicitante')}</td></tr>
 <tr><th>Propietario</th><td>${v(d,'propietario')}</td></tr>
@@ -777,16 +799,38 @@ ${anexoFotos()}`;
 }
 
 /* ---------- anexo fotográfico ---------- */
+function fotoPortada(){ return fotos.find(f => secFoto(f) === 'fachada'); }
+function portadaFoto(){
+  const f = fotoPortada();
+  if(!f) return `<p class="portada">${falta('agregar foto de la fachada')}</p>`;
+  const r = f.ancho && f.alto ? f.alto / f.ancho : 0.75;
+  const w = Math.round(Math.min(560, 400 / r)), h = Math.round(w * r);
+  return `<p class="portada"><img src="${urlDe(f)}" width="${w}" height="${h}" alt="Fachada"><br>${f.descripcion ? esc(f.descripcion) : 'Fachada del inmueble'}</p>`;
+}
 function anexoFotos(){
-  if(!fotos.length) return '';
-  const celdas = fotos.map((f, i) => {
-    const r = f.ancho && f.alto ? f.alto / f.ancho : 0.75;
-    const w = Math.round(Math.min(300, 240 / r)), h = Math.round(w * r);
-    return `<td style="border:none;text-align:center;vertical-align:top;padding:6px;width:50%;font-size:9.5pt"><img src="${urlsFotos[f.id] || ''}" width="${w}" height="${h}" alt=""><br>Foto ${i + 1}${f.descripcion ? '. ' + esc(f.descripcion) : ''}</td>`;
-  });
-  let filas = '';
-  for(let i = 0; i < celdas.length; i += 2) filas += `<tr>${celdas[i]}${celdas[i + 1] || '<td style="border:none"></td>'}</tr>`;
-  return `<h2 style="page-break-before:always">ANEXO FOTOGRÁFICO</h2><table class="fotos" style="border:none">${filas}</table>`;
+  const portada = fotoPortada();
+  const resto = fotos.filter(f => f !== portada);
+  if(!resto.length) return '';
+  const grupos = [], usadas = new Set();
+  const de = s => resto.filter(f => secFoto(f) === s);
+  secciones().forEach(([s, t]) => { const lst = de(s); if(lst.length){ grupos.push([s.startsWith('amb:') ? t.replace(/^Ambiente \d+: /, '') : t, lst]); lst.forEach(f => usadas.add(f)); } });
+  const otras = resto.filter(f => !usadas.has(f));
+  if(otras.length) grupos.push([grupos.length ? 'Otras fotos' : '', otras]);
+  let n = 0, html = '<h2 style="page-break-before:always">ANEXO FOTOGRÁFICO</h2>';
+  for(const [titulo, lst] of grupos){
+    const celdas = lst.map(f => {
+      const r = f.ancho && f.alto ? f.alto / f.ancho : 0.75;
+      const w = Math.round(Math.min(300, 240 / r)), h = Math.round(w * r);
+      n++;
+      const pie = f.descripcion ? esc(f.descripcion) : (titulo === 'Otras fotos' ? '' : esc(titulo));
+      return `<td style="border:none;text-align:center;vertical-align:top;padding:6px;width:50%;font-size:9.5pt"><img src="${urlDe(f)}" width="${w}" height="${h}" alt=""><br>Foto ${n}${pie ? '. ' + pie : ''}</td>`;
+    });
+    let filas = '';
+    for(let i = 0; i < celdas.length; i += 2) filas += `<tr>${celdas[i]}${celdas[i + 1] || '<td style="border:none"></td>'}</tr>`;
+    if(titulo) html += `<h3>${esc(titulo)}</h3>`;
+    html += `<table class="fotos" style="border:none">${filas}</table>`;
+  }
+  return html;
 }
 
 /* ---------- actualización ---------- */
@@ -821,7 +865,7 @@ function hayDatos(){
 }
 function paquete(){
   const d = leer(), c = calcular(d);
-  return {datos: {datos: d, ambientes: rooms},
+  return {datos: {datos: d, ambientes: rooms, fotoSec},
           resumen: {propietario: d.propietario, solicitante: d.solicitante, direccion: d.direccion, municipio: d.municipio, fechaInf: d.fechaInf, valor: c.comercial}};
 }
 function programarGuardado(){
@@ -928,11 +972,45 @@ function pintarFotos(lst){
       <img src="${urlsFotos[f.id]}" alt="Foto ${i + 1}">
       <span class="fest" title="${f.subida ? 'En la nube' : 'Pendiente de subir'}">${f.subida ? '☁' : '⏳'}</span>
       <input data-fd value="${esc(f.descripcion || '')}" placeholder="Foto ${i + 1}: descripción">
+      <select data-fs title="Sección">${opcionesSec(secFoto(f))}</select>
       <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
     </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
   $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
+  pintarSecciones();
   $('#rep').innerHTML = informe();
 }
+/* fotos por sección */
+const nombreAmb = r => r.tipo + (r.detalle ? ' ' + r.detalle : '');
+function secFoto(f){ return fotoSec[f.id] || ''; }
+function secciones(){
+  return [['fachada', 'Fachada'], ['terreno', 'Terreno'], ['construccion', 'Construcción'],
+    ...rooms.map((r, i) => ['amb:' + r.rid, `Ambiente ${i + 1}: ${nombreAmb(r)}`]), ['entorno', 'Servicios y entorno']];
+}
+function opcionesSec(sel){
+  const lst = secciones(); if(sel && !lst.some(s => s[0] === sel)) sel = '';
+  return [['', 'Otras fotos'], ...lst].map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+}
+function pintarSecciones(){
+  document.querySelectorAll('.fsec').forEach(box => {
+    const s = box.dataset.sec, lst = fotos.filter(f => secFoto(f) === s);
+    box.innerHTML = lst.map(f => `<span class="th" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><button type="button" data-fq title="Quitar foto">×</button></span>`).join('')
+      + `<label class="fb">📷 ${lst.length ? 'Otra foto' : esc(box.dataset.txt || 'Tomar foto')}<input type="file" accept="image/*" capture="environment" data-sec="${s}" hidden></label>`
+      + `<label class="fb">🖼️ Galería<input type="file" accept="image/*" multiple data-sec="${s}" hidden></label>`;
+  });
+}
+async function quitarFoto(id){
+  const i = fotos.findIndex(x => x.id === id); if(i < 0) return;
+  if(!confirm('¿Quitar esta foto del informe?')) return;
+  const f = fotos[i]; f.borrar = true; await DB.set('fotos', f.id, f);
+  fotos.splice(i, 1);
+  if(fotoSec[id]){ delete fotoSec[id]; programarGuardado(); }
+  pintarFotos(fotos); subirPendientes();
+}
+form.addEventListener('change', e => {
+  const el = e.target; if(el.type !== 'file' || el.dataset.sec == null) return;
+  agregarFotos(el.files, el.dataset.sec); el.value = '';
+});
+form.addEventListener('click', e => { if(e.target.hasAttribute('data-fq')) quitarFoto(e.target.closest('.th').dataset.id); });
 function marcarFoto(id){
   const s = document.querySelector(`.foto[data-id="${id}"] .fest`);
   if(s){ s.textContent = '☁'; s.title = 'En la nube'; }
@@ -961,7 +1039,7 @@ async function cargarFotos(id){
     if(actualId === id) pintarFotos(locales);
   } catch(e){ console.warn('fotos', e); }
 }
-async function agregarFotos(files){
+async function agregarFotos(files, sec = ''){
   files = [...files]; if(!files.length) return;
   if(!actualId){ actualId = crypto.randomUUID(); autorActual = yo.id; }
   await guardarYa();
@@ -973,15 +1051,21 @@ async function agregarFotos(files){
       const {blob, ancho, alto} = await comprimir(file);
       const rec = {id: crypto.randomUUID(), informe_id: id, blob, descripcion: '', orden: orden++, ancho, alto, subida: false};
       await DB.set('fotos', rec.id, rec);
-      if(actualId === id) fotos.push(rec);
+      if(actualId === id){ fotos.push(rec); if(sec) fotoSec[rec.id] = sec; }
     } catch(e){ alert('No se pudo leer una de las fotos: ' + e.message); }
   }
   if(actualId === id) pintarFotos(fotos);
-  subirPendientes();
+  if(sec && actualId === id) await guardarYa(); else subirPendientes();
 }
 $('#fCamara').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
 $('#fGaleria').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
 let fotoTmr;
+$('#fotosBox').addEventListener('change', e => {
+  if(!e.target.hasAttribute('data-fs')) return;
+  const id = e.target.closest('.foto').dataset.id;
+  if(e.target.value) fotoSec[id] = e.target.value; else delete fotoSec[id];
+  pintarSecciones(); $('#rep').innerHTML = informe(); programarGuardado();
+});
 $('#fotosBox').addEventListener('input', async e => {
   if(!e.target.hasAttribute('data-fd')) return;
   const f = fotos.find(x => x.id === e.target.closest('.foto').dataset.id); if(!f) return;
@@ -994,9 +1078,7 @@ $('#fotosBox').addEventListener('click', async e => {
   const card = e.target.closest('.foto'); if(!card) return;
   const i = fotos.findIndex(x => x.id === card.dataset.id); if(i < 0) return;
   if(e.target.hasAttribute('data-fx')){
-    if(!confirm('¿Quitar esta foto del informe?')) return;
-    const f = fotos[i]; f.borrar = true; await DB.set('fotos', f.id, f);
-    fotos.splice(i, 1); pintarFotos(fotos); subirPendientes();
+    quitarFoto(fotos[i].id);
   } else if(e.target.dataset.fm){
     const j = i + Number(e.target.dataset.fm); if(j < 0 || j >= fotos.length) return;
     [fotos[i], fotos[j]] = [fotos[j], fotos[i]];
@@ -1009,6 +1091,7 @@ $('#fotosBox').addEventListener('click', async e => {
 function cargar(obj){
   escribir(obj.datos || {});
   rooms = (obj.ambientes || []).map(r => Object.assign(nuevoAmbiente(), r));
+  fotoSec = Object.assign({}, obj.fotoSec || {});
   pintarZonas();
   if(obj.datos && obj.datos.zona) $('#selZona').value = obj.datos.zona;
   pintarAmbientes(); actualizar();
@@ -1034,6 +1117,7 @@ async function nuevoInforme(){
   if(guardTmr) await guardarYa();
   actualId = null; autorActual = null; saltarGuardado = true;
   Object.values(urlsFotos).forEach(u => URL.revokeObjectURL(u)); urlsFotos = {};
+  fotoSec = {}; rooms = [];
   pintarFotos([]);
   escribir({}); rooms = []; pintarZonas(); pintarAmbientes(); actualizar();
   DB.del('varios', 'ultimo'); estado('');
@@ -1101,7 +1185,7 @@ $('#tablaLista').addEventListener('click', async e => {
     else if(acc === 'dup'){
       await abrirInforme(id);
       actualId = crypto.randomUUID(); autorActual = yo.id;
-      pintarFotos([]);
+      fotoSec = {}; pintarFotos([]);
       await guardarYa(); estado('Copia creada ✓ (sin fotos)'); cerrarLista();
     } else if(acc === 'del' || acc === 'restaurar'){
       if(!enLinea()) throw new Error('Para eliminar o restaurar se necesita internet.');
@@ -1268,6 +1352,8 @@ async function crearDocx(){
       const salto = /page-break-before/.test(el.getAttribute('style') || '') ? '<w:pageBreakBefore/>' : '';
       cuerpo += par(runsXml(lista, {b: true, sz: 24, color: '1C1C1E'}), `<w:keepNext/>${salto}<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="F05A28"/></w:pBdr>${esp(300, 120)}`);
     }
+    else if(tag === 'H3') cuerpo += par(runsXml(lista, {b: true, sz: 21, color: 'C8441A'}), `<w:keepNext/>${esp(200, 60)}`);
+    else if(cl.contains('portada')) cuerpo += par(runsXml(lista, {sz: 19}), `<w:jc w:val="center"/>${esp(120, 0)}`);
     else if(cl.contains('logo')) cuerpo += par(runsXml(lista), `<w:jc w:val="center"/>${esp(0, 120)}`);
     else if(cl.contains('empresa')) cuerpo += par(runsXml(lista, {b: true}), `<w:jc w:val="center"/>${esp(0, 200)}`);
     else if(cl.contains('sub')) cuerpo += par(runsXml(lista, {sz: 21}), `<w:jc w:val="center"/>${esp(0, 360)}`);
