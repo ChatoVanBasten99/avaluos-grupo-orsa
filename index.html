@@ -724,7 +724,7 @@ de forma ${d.forma ? esc(lc(d.forma)) : falta('forma')} y topografía ${d.topogr
 Su ubicación en la manzana es ${d.ubicManzana ? esc(lc(d.ubicManzana)) : falta('medianero / esquinero')} y el uso de suelo es ${d.usoSuelo ? esc(lc(d.usoSuelo)) : falta('uso de suelo')}.
 ${d.frente || d.fondo ? `Tiene ${d.frente ? f2(num(d.frente)) + ' m de frente' : ''}${d.frente && d.fondo ? ' por ' : ''}${d.fondo ? f2(num(d.fondo)) + ' m de fondo' : ''}.` : ''}
 ${d.cerco ? `Cuenta con cerco perimetral de ${esc(lc(d.cerco))}.` : ''}</p>
-<table>
+<table data-cols="22,78">
 <tr><th>Colindancia</th><th>Descripción</th></tr>
 ${col.map(([k,val]) => `<tr><td style="width:20%">${k}</td><td>${val ? esc(val) : falta('completar')}</td></tr>`).join('')}
 </table>
@@ -742,7 +742,7 @@ ${d.condiciones ? `<p>Condiciones observadas: ${esc(d.condiciones)}</p>` : ''}
 
 <h2>IV. DISTRIBUCIÓN Y ÁREAS</h2>
 <p>${textoDistribucion()}</p>
-${rooms.length ? `<table>
+${rooms.length ? `<table data-cols="5,24,8,11,11,11,11,19">
 <thead><tr style="mso-yfti-firstrow:yes"><th>#</th><th>Ambiente</th><th class="n">Nivel</th><th class="n">Largo (m)</th><th class="n">Ancho (m)</th><th class="n">Área (m²)</th><th class="n">Área (vr²)</th><th>Piso</th></tr></thead>
 ${filaAmb}
 <tr class="tot"><td colspan="5">Total de ambientes</td><td class="n">${f2(c.sumaAmb)}</td><td class="n">${f2(c.sumaAmb / M2_POR_V2)}</td><td></td></tr>
@@ -756,7 +756,7 @@ ${obsAmb.length ? `<p>Observaciones por ambiente: ${esc(obsAmb.join('; '))}.</p>
 <p>${textoServicios(d)}</p>
 
 <h2>VII. VALUACIÓN</h2>
-${hayVal ? `<table>
+${hayVal ? `<table data-cols="46,17,19,18">
 <tr><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor unitario</th><th class="n">Valor (L)</th></tr>
 <tr><td>Terreno${d.zona ? ' (zona ' + esc(d.zona) + ')' : ''}</td><td class="n">${f2(c.tV2)} vr²</td><td class="n">${L(c.precioV2)}/vr²</td><td class="n">${f2(c.vTerreno)}</td></tr>
 <tr><td>Construcción a costo de reposición nuevo</td><td class="n">${f2(c.cM2)} m²</td><td class="n">${L(c.costo)}/m²</td><td class="n">${f2(c.vNuevo)}</td></tr>
@@ -1140,34 +1140,184 @@ $('#fAbrir').addEventListener('change', e => {
   rd.readAsText(file); e.target.value = '';
   $('#menu').open = false;
 });
+/* ---------- Word: archivo .docx real (abre en Word, WPS y Google Docs, también en el teléfono) ---------- */
+const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const CRC_T = (() => { const t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for(let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function hacerZip(archivos, tipo){            // ZIP sin compresión (suficiente para .docx)
+  const enc = new TextEncoder(), partes = [], central = [];
+  let off = 0;
+  for(const f of archivos){
+    const nom = enc.encode(f.nombre), d = typeof f.datos === 'string' ? enc.encode(f.datos) : f.datos, crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true);
+    h.setUint16(12, 0x5B8F, true);    // fecha 15/12/2025 (cualquier fecha válida)
+    h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nom.length, true);
+    partes.push(new Uint8Array(h.buffer), nom, d);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+    c.setUint16(14, 0x5B8F, true); c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true);
+    c.setUint16(28, nom.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nom);
+    off += 30 + nom.length + d.length;
+  }
+  const tc = central.reduce((s, a) => s + a.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, archivos.length, true); e.setUint16(10, archivos.length, true);
+  e.setUint32(12, tc, true); e.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(e.buffer)], {type: tipo});
+}
+const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+async function crearDocx(){
+  const rep = $('#rep'); rep.innerHTML = informe();
+  const imgs = []; let idDib = 0;
+  async function imagen(img){
+    const src = img.getAttribute('src') || ''; if(!src) return '';
+    let datos, png;
+    if(src.startsWith('data:')){ png = /png/.test(src.slice(0, 30)); datos = Uint8Array.from(atob(src.split(',')[1]), ch => ch.charCodeAt(0)); }
+    else { const b = await (await fetch(src)).blob(); png = /png/.test(b.type); datos = new Uint8Array(await b.arrayBuffer()); }
+    const n = imgs.length + 1, rid = 'rImg' + n, archivo = `img${n}.${png ? 'png' : 'jpg'}`;
+    imgs.push({rid, archivo, datos});
+    const cx = Math.round((+img.getAttribute('width') || img.naturalWidth || 200) * 9525);
+    const cy = Math.round((+img.getAttribute('height') || img.naturalHeight || 150) * 9525);
+    const id = ++idDib;
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Imagen ${id}"/>`
+      + `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${archivo}"/><pic:cNvPicPr/></pic:nvPicPr>`
+      + `<pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
+      + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  }
+  // texto en "corridas" con formato (negrita, cursiva roja para lo que falta)
+  async function corridas(nodo, f = {}){
+    const out = [];
+    for(const n of nodo.childNodes){
+      if(n.nodeType === 3){ const t = n.textContent.replace(/\s+/g, ' '); if(t) out.push({t, f}); }
+      else if(n.nodeType === 1){
+        const tag = n.tagName;
+        if(tag === 'BR') out.push({br: true});
+        else if(tag === 'IMG') out.push({xml: await imagen(n)});
+        else {
+          const g = Object.assign({}, f);
+          if(tag === 'B' || tag === 'STRONG') g.b = true;
+          if(n.classList.contains('falta')){ g.i = true; g.color = 'B00000'; }
+          out.push(...await corridas(n, g));
+        }
+      }
+    }
+    return out;
+  }
+  function runsXml(lista, base = {}){
+    // quitar espacios sobrantes al inicio y al final, y alrededor de los saltos de línea
+    for(let i = 0; i < lista.length; i++){
+      const x = lista[i]; if(x.t === undefined) continue;
+      const prev = lista[i - 1], next = lista[i + 1];
+      if(i === 0 || (prev && prev.br)) x.t = x.t.replace(/^ /, '');
+      if(i === lista.length - 1 || (next && next.br)) x.t = x.t.replace(/ $/, '');
+    }
+    return lista.map(x => {
+      if(x.br) return '<w:r><w:br/></w:r>';
+      if(x.xml !== undefined) return x.xml;
+      if(!x.t) return '';
+      const f = Object.assign({}, base, x.f);
+      const rpr = (f.b ? '<w:b/>' : '') + (f.i ? '<w:i/>' : '') + (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.sz ? `<w:sz w:val="${f.sz}"/><w:szCs w:val="${f.sz}"/>` : '');
+      return `<w:r>${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}<w:t xml:space="preserve">${xe(x.t)}</w:t></w:r>`;
+    }).join('');
+  }
+  const par = (runs, ppr = '') => `<w:p>${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${runs}</w:p>`;
+  const esp = (antes, despues) => `<w:spacing w:before="${antes}" w:after="${despues}"/>`;
+
+  async function tabla(t){
+    const fotos = t.classList.contains('fotos');
+    const filas = [...t.querySelectorAll('tr')];
+    const ncols = Math.max(...filas.map(tr => [...tr.children].reduce((s, c) => s + (+c.getAttribute('colspan') || 1), 0)));
+    const total = 9360;   // ancho útil en twips (6.5 pulgadas)
+    const anchos = Array(ncols).fill(0);
+    const pct = (t.dataset.cols || '').split(',').map(Number).filter(Boolean);
+    if(pct.length === ncols){ const s = pct.reduce((a, b) => a + b, 0); pct.forEach((p, i) => anchos[i] = Math.round(total * p / s)); }
+    if(!pct.length) [...filas[0].children].forEach((c, i) => { const m = /width:\s*(\d+)%/.exec(c.getAttribute('style') || ''); if(m && (+c.getAttribute('colspan') || 1) === 1) anchos[i] = Math.round(total * m[1] / 100); });
+    const libre = total - anchos.reduce((s, a) => s + a, 0), sin = anchos.filter(a => !a).length;
+    for(let i = 0; i < ncols; i++) if(!anchos[i]) anchos[i] = Math.round(libre / sin);
+    const borde = fotos ? 'nil' : 'single';
+    const bordes = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => `<w:${b} w:val="${borde}" w:sz="4" w:space="0" w:color="777777"/>`).join('');
+    let xml = `<w:tbl><w:tblPr><w:tblW w:w="${total}" w:type="dxa"/><w:tblBorders>${bordes}</w:tblBorders><w:tblLayout w:type="fixed"/>`
+      + `<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>`
+      + `<w:tblGrid>${anchos.map(a => `<w:gridCol w:w="${a}"/>`).join('')}</w:tblGrid>`;
+    for(const tr of filas){
+      const enc = tr.parentElement.tagName === 'THEAD', tot = tr.classList.contains('tot');
+      xml += `<w:tr><w:trPr><w:cantSplit/>${enc ? '<w:tblHeader/>' : ''}</w:trPr>`;
+      let col = 0;
+      for(const c of tr.children){
+        const span = +c.getAttribute('colspan') || 1, w = anchos.slice(col, col + span).reduce((s, a) => s + a, 0); col += span;
+        const th = c.tagName === 'TH', fondo = th ? 'EFEAE6' : (tot ? 'FDEEE8' : '');
+        const alin = fotos ? 'center' : (c.classList.contains('n') ? 'right' : 'left');
+        const base = {b: th || tot, sz: fotos ? 19 : 20};
+        xml += `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${span > 1 ? `<w:gridSpan w:val="${span}"/>` : ''}${fondo ? `<w:shd w:val="clear" w:color="auto" w:fill="${fondo}"/>` : ''}</w:tcPr>`
+          + par(runsXml(await corridas(c), base), `${esp(0, 0)}<w:jc w:val="${alin}"/>`) + '</w:tc>';
+      }
+      xml += '</w:tr>';
+    }
+    return xml + '</w:tbl>' + par('', esp(0, 120));
+  }
+
+  let cuerpo = '';
+  for(const el of rep.children){
+    const tag = el.tagName, cl = el.classList;
+    if(tag === 'TABLE'){ cuerpo += await tabla(el); continue; }
+    const lista = await corridas(el);
+    if(tag === 'H1') cuerpo += par(runsXml(lista, {b: true, sz: 32}), `<w:jc w:val="center"/>${esp(0, 80)}`);
+    else if(tag === 'H2'){
+      const salto = /page-break-before/.test(el.getAttribute('style') || '') ? '<w:pageBreakBefore/>' : '';
+      cuerpo += par(runsXml(lista, {b: true, sz: 24, color: '1C1C1E'}), `<w:keepNext/>${salto}<w:pBdr><w:bottom w:val="single" w:sz="12" w:space="1" w:color="F05A28"/></w:pBdr>${esp(300, 120)}`);
+    }
+    else if(cl.contains('logo')) cuerpo += par(runsXml(lista), `<w:jc w:val="center"/>${esp(0, 120)}`);
+    else if(cl.contains('empresa')) cuerpo += par(runsXml(lista, {b: true}), `<w:jc w:val="center"/>${esp(0, 200)}`);
+    else if(cl.contains('sub')) cuerpo += par(runsXml(lista, {sz: 21}), `<w:jc w:val="center"/>${esp(0, 360)}`);
+    else if(cl.contains('firma')) cuerpo += par(runsXml(lista), `<w:keepLines/><w:jc w:val="center"/>${esp(960, 0)}`);
+    else cuerpo += par(runsXml(lista), `<w:jc w:val="both"/>${esp(0, 160)}`);
+  }
+
+  const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+    + 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const documento = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${cuerpo}`
+    + `<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">`
+    + `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="es-HN" w:eastAsia="es-HN"/></w:rPr></w:rPrDefault>`
+    + `<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>`
+    + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  const tipos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+    + `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+    + `<Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>`
+    + `<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>`
+    + `<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>`
+    + `<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+  const relsRaiz = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+    + `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>`
+    + `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+  const relsDoc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+    + `<Relationship Id="rStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+    + imgs.map(i => `<Relationship Id="${i.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${i.archivo}"/>`).join('') + `</Relationships>`;
+  const d = leer(), ahora = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
+    + `<dc:title>${xe('Informe de avalúo' + (d.propietario ? ' — ' + d.propietario : ''))}</dc:title><dc:creator>${xe((yo && (yo.nombre || yo.correo)) || 'Avalúos Grupo Orsa')}</dc:creator>`
+    + `<dcterms:created xsi:type="dcterms:W3CDTF">${ahora}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${ahora}</dcterms:modified></cp:coreProperties>`;
+  return hacerZip([
+    {nombre: '[Content_Types].xml', datos: tipos}, {nombre: '_rels/.rels', datos: relsRaiz},
+    {nombre: 'docProps/core.xml', datos: core},
+    {nombre: 'word/document.xml', datos: documento}, {nombre: 'word/styles.xml', datos: estilos},
+    {nombre: 'word/_rels/document.xml.rels', datos: relsDoc},
+    ...imgs.map(i => ({nombre: 'word/media/' + i.archivo, datos: i.datos}))
+  ], DOCX_MIME);
+}
+const esTelefono = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 $('#bWord').addEventListener('click', async () => {
   try {
     estado('Preparando Word…');
-    $('#rep').innerHTML = informe();
-    const css = [...document.styleSheets[0].cssRules].map(r => r.cssText).filter(t => t.startsWith('.rep'))
-      .map(t => t.replace(/^\.rep\s*\{/, 'body{').replace(/\.rep /g, '').replace(/tr\.tot td/, 'td.tot')).join('\n');
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>Informe de avalúo</title>
-<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
-<style>@page Section1{size:8.5in 11.0in;margin:1in 1in 1in 1in}div.Section1{page:Section1}${css}
-body,div,p,h1,h2,table,td,th,b,span,br{font-family:Arial,sans-serif;mso-ascii-font-family:Arial;mso-hansi-font-family:Arial;mso-fareast-font-family:Arial}</style></head>
-<body><div class="Section1">${$('#rep').innerHTML.replace(/<tr class="tot">([\s\S]*?)<\/tr>/g, (m, cells) => '<tr>' + cells.replace(/<td/g, '<td style="font-weight:bold;background:#fdeee8"') + '</tr>')}</div></body></html>`;
-    // MHTML: página + imágenes (logo y fotos) en un solo archivo .doc
-    const linea76 = s => s.replace(/.{76}/g, '$&\r\n');
-    const b64 = s => linea76(btoa(unescape(encodeURIComponent(s))));
-    let cuerpo = html; const partes = [];
-    if(logo){ cuerpo = cuerpo.split(logo.data).join('logo.png'); partes.push(['image/png', 'logo.png', linea76(logo.data.split(',')[1])]); }
-    for(let i = 0; i < fotos.length; i++){
-      const u = urlsFotos[fotos[i].id]; if(!u) continue;
-      cuerpo = cuerpo.split(u).join(`foto_${i + 1}.jpg`);
-      partes.push(['image/jpeg', `foto_${i + 1}.jpg`, linea76(await blobB64(fotos[i].blob))]);
+    const blob = await crearDocx(), nombre = nombreArchivo('.docx');
+    const archivo = new File([blob], nombre, {type: DOCX_MIME});
+    if(esTelefono() && navigator.canShare && navigator.canShare({files: [archivo]})){
+      try { await navigator.share({files: [archivo], title: nombre}); estado('Word listo ✓'); return; }
+      catch(e){ if(e.name === 'AbortError'){ estado(''); return; } }   // si no se pudo compartir, se descarga
     }
-    const B = '----=_ParteAvaluo';
-    let mht = `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${B}"; type="text/html"\r\n\r\n`
-            + `--${B}\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/avaluo.htm\r\n\r\n${b64(cuerpo)}\r\n`;
-    partes.forEach(([tipo, nom, datos]) => { mht += `--${B}\r\nContent-Type: ${tipo}\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/${nom}\r\n\r\n${datos}\r\n`; });
-    mht += `--${B}--\r\n`;
-    descargar(nombreArchivo('.doc'), [mht], 'application/msword');
+    descargar(nombre, [blob], DOCX_MIME);
     estado('Word descargado ✓');
   } catch(e){ estado(''); alert('No se pudo crear el Word: ' + msgError(e)); }
 });
