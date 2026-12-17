@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet. Cambia VERSION al publicar cambios.
-const VERSION = 'avaluos-v6';
+const VERSION = 'avaluos-v7';
 const BASE = [
   './', 'index.html', 'config.js', 'logo.png', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',

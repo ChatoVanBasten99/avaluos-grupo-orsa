@@ -117,6 +117,13 @@ body:not(.es-admin) #zonas .mini{display:none}
 .mhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .mhead h2{margin:0 auto 0 0;font-size:18px;color:var(--accent)}
 .mhead input{width:min(320px,100%);margin:0}
+.carpetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.carpeta{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:12px;background:#faf8f6;cursor:pointer;text-align:left;font:inherit;color:var(--ink)}
+.carpeta:hover{border-color:var(--accent);background:var(--soft)}
+.carpeta .ico{font-size:30px;line-height:1}
+.carpeta b{display:block;font-size:14px}
+.carpeta small{color:var(--muted);font-size:12px}
+.ruta{margin:0 0 8px}
 .tlista{border-collapse:collapse;width:100%;font-size:13px}
 .tlista th,.tlista td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:middle}
 .tlista th{color:var(--muted);font-weight:600;font-size:12px}
@@ -222,6 +229,7 @@ body:not(.es-admin) #zonas .mini{display:none}
 </div></details>
 
 <details open><summary>1. Datos generales</summary><div class="body grid">
+  <label class="full">Cliente (carpeta donde se guarda)<input data-k="cliente" list="lClientes" placeholder="Ej.: Banco Atlántida, Juan Pérez…"></label>
   <label>Solicitante<input data-k="solicitante"></label>
   <label>Propietario<input data-k="propietario"></label>
   <label>Institución / banco<input data-k="institucion" list="lInst"></label>
@@ -346,6 +354,7 @@ body:not(.es-admin) #zonas .mini{display:none}
 <section class="preview-wrap"><div class="paper"><div class="rep" id="rep"></div></div></section>
 </main>
 
+<datalist id="lClientes"></datalist>
 <datalist id="lInst"><option>Banco Atlántida</option><option>Ficohsa</option><option>BAC Credomatic</option><option>Banpaís</option><option>Banco de Occidente</option><option>Davivienda</option><option>Banrural</option><option>Particular</option></datalist>
 <datalist id="lProp"><option>Garantía hipotecaria</option><option>Compraventa</option><option>Actualización de valor</option><option>Herencia / partición</option></datalist>
 <datalist id="lDepto"><option>Francisco Morazán</option><option>Cortés</option><option>Atlántida</option><option>Comayagua</option><option>Choluteca</option><option>El Paraíso</option><option>Olancho</option><option>Yoro</option><option>Copán</option><option>Santa Bárbara</option><option>Valle</option><option>La Paz</option><option>Intibucá</option><option>Lempira</option><option>Ocotepeque</option><option>Colón</option><option>Gracias a Dios</option><option>Islas de la Bahía</option></datalist>
@@ -866,7 +875,7 @@ function hayDatos(){
 function paquete(){
   const d = leer(), c = calcular(d);
   return {datos: {datos: d, ambientes: rooms, fotoSec},
-          resumen: {propietario: d.propietario, solicitante: d.solicitante, direccion: d.direccion, municipio: d.municipio, fechaInf: d.fechaInf, valor: c.comercial}};
+          resumen: {cliente: (d.cliente || '').trim(), propietario: d.propietario, solicitante: d.solicitante, direccion: d.direccion, municipio: d.municipio, fechaInf: d.fechaInf, valor: c.comercial}};
 }
 function programarGuardado(){
   if(!yo) return;
@@ -1146,17 +1155,52 @@ async function abrirLista(){
   $('#buscar').value = ''; pintarLista();
 }
 function cerrarLista(){ $('#panelLista').hidden = true; }
+/* carpetas por cliente */
+let carpeta = null, carpetasVistas = [];
+const sinAcentos = s => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const clienteDe = x => ((x.resumen || {}).cliente || '').trim();
+function nombresClientes(){   // clave sin acentos -> la forma de escribirlo más usada
+  const m = new Map();
+  lista.filter(x => !x.eliminado_en).forEach(x => { const c = clienteDe(x); if(!c) return; const k = sinAcentos(c); if(!m.has(k)) m.set(k, {}); m.get(k)[c] = (m.get(k)[c] || 0) + 1; });
+  const r = new Map(); m.forEach((formas, k) => r.set(k, Object.entries(formas).sort((a, b) => b[1] - a[1])[0][0]));
+  return r;
+}
+function listaClientes(){ return [...nombresClientes().values()].sort((a, b) => a.localeCompare(b, 'es')); }
+function pintarClientes(){ $('#lClientes').innerHTML = listaClientes().map(c => `<option>${esc(c)}</option>`).join(''); }
+form.querySelector('[data-k="cliente"]').addEventListener('focus', async () => {
+  if(!lista.length){ try { lista = await traerLista(); } catch(e){} }
+  pintarClientes();
+});
+function pintarCarpetas(activos){
+  const g = new Map(), nom = nombresClientes();
+  activos.forEach(x => { const c = clienteDe(x), k = sinAcentos(c); if(!g.has(k)) g.set(k, {nombre: nom.get(k) || c, n: 0, ult: ''}); const o = g.get(k); o.n++; if((x.modificado || '') > o.ult) o.ult = x.modificado || ''; });
+  carpetasVistas = [...g.entries()].sort((a, b) => (a[0] === '') - (b[0] === '') || a[1].nombre.localeCompare(b[1].nombre, 'es'));
+  $('#tablaLista').innerHTML = carpetasVistas.length ? `<div class="carpetas">${carpetasVistas.map(([k, o], i) => `
+    <button type="button" class="carpeta" data-carp="${i}"><span class="ico">${k ? '📁' : '📂'}</span>
+      <span><b>${k ? esc(o.nombre) : 'Sin cliente'}</b><small>${o.n} ${o.n === 1 ? 'avalúo' : 'avalúos'}${o.ult ? ' · ' + fechaHora(o.ult) : ''}</small></span></button>`).join('')}</div>`
+    : '<p class="hint">Todavía no hay informes. Pulsa “+ Nuevo informe”.</p>';
+}
+$('#tablaLista').addEventListener('click', e => {
+  const b = e.target.closest('[data-carp]'); if(b){ carpeta = carpetasVistas[+b.dataset.carp][0]; pintarLista(); return; }
+  if(e.target.closest('[data-carp-volver]')){ carpeta = null; pintarLista(); }
+});
 function pintarLista(){
   const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const q = norm($('#buscar').value.trim());
   $('#bPapelera').textContent = verPapelera ? '← Volver a informes' : 'Papelera';
-  $('#tituloLista').textContent = verPapelera ? 'Papelera' : 'Informes';
+  pintarClientes();
+  const enCarpeta = !verPapelera && !q && carpeta !== null;
+  const nomCarpeta = enCarpeta ? (carpeta ? (listaClientes().find(c => sinAcentos(c) === carpeta) || carpeta) : 'Sin cliente') : '';
+  $('#tituloLista').textContent = verPapelera ? 'Papelera' : (enCarpeta ? '📁 ' + nomCarpeta : 'Informes');
+  if(!verPapelera && !q && carpeta === null){ pintarCarpetas(lista.filter(x => !x.eliminado_en)); return; }
   const filas = lista.filter(x => !!x.eliminado_en === verPapelera)
+    .filter(x => !enCarpeta || sinAcentos(clienteDe(x)) === carpeta)
     .filter(x => !q || norm(JSON.stringify(x.resumen || {}) + ' ' + (perfiles[x.autor] || '')).includes(q));
-  $('#tablaLista').innerHTML = filas.length ? `<table class="tlista">
+  const volver = enCarpeta ? '<p class="ruta"><button type="button" class="mini" data-carp-volver>← Todas las carpetas</button></p>' : '';
+  $('#tablaLista').innerHTML = volver + (filas.length ? `<table class="tlista">
     <tr><th>Propietario</th><th>Ubicación</th><th class="n">Valor comercial</th><th>Hecho por</th><th>Modificado</th><th></th></tr>
     ${filas.map(x => { const r = x.resumen || {}; return `<tr data-id="${esc(x.id)}"${x.id === actualId ? ' class="actual"' : ''}>
-      <td><b>${esc(r.propietario || '(sin propietario)')}</b>${r.solicitante ? `<br><span class="hint">Solicita: ${esc(r.solicitante)}</span>` : ''}${x.pendiente ? '<br><span class="hint">⏳ sin subir a la nube</span>' : ''}</td>
+      <td><b>${esc(r.propietario || '(sin propietario)')}</b>${!enCarpeta && r.cliente ? `<br><span class="hint">📁 ${esc(r.cliente)}</span>` : ''}${r.solicitante ? `<br><span class="hint">Solicita: ${esc(r.solicitante)}</span>` : ''}${x.pendiente ? '<br><span class="hint">⏳ sin subir a la nube</span>' : ''}</td>
       <td>${esc([r.direccion, r.municipio].filter(Boolean).join(', '))}</td>
       <td class="n">${r.valor ? L(r.valor) : ''}</td>
       <td>${esc(perfiles[x.autor] || '')}</td>
@@ -1166,7 +1210,7 @@ function pintarLista(){
         : `<button type="button" class="add" data-acc="abrir">Abrir</button>
            <button type="button" class="mini" data-acc="dup">Duplicar</button>
            ${puedeBorrar(x.autor) ? '<button type="button" class="mini" data-acc="del">Eliminar</button>' : ''}`}</td></tr>`; }).join('')}
-    </table>` : `<p class="hint">${verPapelera ? 'La papelera está vacía.' : (q ? 'Ningún informe coincide con la búsqueda.' : 'Todavía no hay informes. Pulsa “+ Nuevo informe”.')}</p>`;
+    </table>` : `<p class="hint">${verPapelera ? 'La papelera está vacía.' : (q ? 'Ningún informe coincide con la búsqueda.' : 'Esta carpeta está vacía.')}</p>`);
 }
 $('#buscar').addEventListener('input', pintarLista);
 $('#bLista').addEventListener('click', () => abrirLista().catch(e => alert(msgError(e))));
@@ -1174,7 +1218,11 @@ $('#bCerrarL').addEventListener('click', cerrarLista);
 $('#bPapelera').addEventListener('click', () => { verPapelera = !verPapelera; pintarLista(); });
 $('#panelLista').addEventListener('click', e => { if(e.target.id === 'panelLista') cerrarLista(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#panelLista').hidden) cerrarLista(); });
-$('#bNuevoL').addEventListener('click', () => { nuevoInforme(); cerrarLista(); });
+$('#bNuevoL').addEventListener('click', async () => {
+  const nombre = carpeta && !$('#panelLista').hidden && !verPapelera ? (listaClientes().find(c => sinAcentos(c) === carpeta) || '') : '';
+  cerrarLista(); await nuevoInforme();
+  if(nombre){ const i = form.querySelector('[data-k="cliente"]'); i.value = nombre; i.dispatchEvent(new Event('input', {bubbles: true})); }
+});
 $('#tablaLista').addEventListener('click', async e => {
   const acc = e.target.dataset.acc; if(!acc) return;
   const id = e.target.closest('tr').dataset.id, item = lista.find(x => x.id === id) || {};
