@@ -152,6 +152,17 @@ body:not(.es-admin) #zonas .mini{display:none}
   .marcaAgua{display:flex;position:fixed;inset:0;z-index:-1;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .marcaAgua img{width:72%;height:auto}
 }
+.regcaja{border:1px solid var(--line);border-radius:8px;padding:10px}.regcaja .hint{margin:4px 0 8px}
+/* colindancias: escritura y encontrada lado a lado */
+.rum{display:grid;grid-template-columns:70px 62px 1fr 62px 1fr 60px;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+#rumbos.igual .rum{grid-template-columns:70px 84px 1fr}
+.rum label{margin:0}.rum input{padding-left:6px;padding-right:4px}.rum label span{display:none}.rum .g2{grid-column:span 2}.rum .dif{font-size:12px;text-align:right}
+.rum.cab{font-size:12px;border-bottom:2px solid var(--line)}
+@media (max-width:700px),(min-width:1001px) and (max-width:1150px){
+  .rum,#rumbos.igual .rum{grid-template-columns:104px 1fr;padding:8px 0}.rum.cab{display:none}.rum>b{grid-column:1/-1}
+  .rum label span{display:block}.rum .dif{grid-column:1/-1;text-align:left}
+}
+input[readonly]{background:#f1f1f1;color:#444}
 /* usuarios, código y saludo */
 .ksal{font-size:20px;font-weight:600;text-align:center;margin:0 0 14px}
 .kcod{font-size:30px!important;letter-spacing:10px;text-align:center;padding:10px 0 10px 14px!important;margin-top:8px}
@@ -162,8 +173,8 @@ body:not(.es-admin) #zonas .mini{display:none}
 .ncod{font-size:44px;font-weight:700;letter-spacing:4px;text-align:center;margin:14px 0;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:all}
 .naviso{background:#fff4d6;color:#5a4300;border-radius:6px;padding:10px 12px;font-size:14px;margin:0 0 14px}
 #codNuevo{z-index:9999}
-.usu label{margin:0}.usu small{grid-column:1/3}.usu .chk{grid-column:3/5}.usu.inact{opacity:.6}
-@media (max-width:600px){.usu{grid-template-columns:1fr 1fr}.usu label:first-child,.usu small,.usu .chk,.usu .add{grid-column:1/-1}}
+.usu label{margin:0}.usu small{grid-column:1/3}.usu .chk{grid-column:3/5}.usu .chk.firm{grid-column:1/3}.usu.inact{opacity:.6}
+@media (max-width:600px){.usu{grid-template-columns:1fr 1fr}.usu label:first-child,.usu small,.usu .chk,.usu .chk.firm,.usu .add{grid-column:1/-1}}
 .fsec .dron{flex:1 1 100%}.dron img{display:block;width:100%;max-width:520px;border-radius:8px;margin-bottom:6px}
 /* avance de obra */
 body[data-tipo="avance"] .solo-avaluo,body:not([data-tipo="avance"]) .solo-avance{display:none!important}
@@ -462,12 +473,11 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 </div></details>
 
 <details open><summary>2. Datos del valuador</summary><div class="body grid">
-  <label class="full">Nombre<input data-k="valNombre" placeholder="Ing. …"></label>
-  <label>Colegiación N° (CICH)<input data-k="valColeg"></label>
-  <label>CNBS N°<input data-k="valCnbs"></label>
-  <label class="full">Resolución CNBS<input data-k="valResol"></label>
-  <p class="hint full">Se llenan solos con los datos que puso el administrador en «Empresa».</p>
-  <label class="full chk"><input type="checkbox" data-k="ponerFirma"> Poner firma y sellos en este informe</label>
+  <label class="full">Nombre<input data-k="valNombre" readonly tabindex="-1"></label>
+  <label>Colegiación N° (CICH)<input data-k="valColeg" readonly tabindex="-1"></label>
+  <label>CNBS N°<input data-k="valCnbs" readonly tabindex="-1"></label>
+  <label class="full">Resolución CNBS<input data-k="valResol" readonly tabindex="-1"></label>
+  <p class="hint full">🔒 Datos fijos: todos los informes los autoriza y firma el mismo ingeniero. Solo el administrador los cambia, en «Empresa».</p>
   <p class="hint full" id="avisoFirma"></p>
 </div></details>
 
@@ -500,6 +510,11 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label class="full">Notario<input data-k="notario"></label>
   <label>Circunscripción<input data-k="circunscripcion"></label>
   <label>Departamento<input data-k="regDepto" list="lDepto" placeholder="igual al del inmueble"></label>
+  <div class="full regcaja">
+    <b>Consultar en el Instituto de la Propiedad</b>
+    <p class="hint">Escriba abajo la matrícula o la clave catastral y pulse el botón: se copia el número y se abre el portal oficial (SINAP) para pegarlo allí y ver a nombre de quién está.</p>
+    <button type="button" class="fb" data-sinap="matricula">🔎 Buscar por matrícula</button> <button type="button" class="fb" data-sinap="catastral">🔎 Buscar por clave catastral</button>
+  </div>
   <label>Matrícula N°<input data-k="matricula"></label>
   <label>Asiento N°<input data-k="asiento"></label>
   <label>Gravamen<input data-k="gravamen" placeholder="Ninguno / nombre del banco"></label>
@@ -508,31 +523,65 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 </div></details>
 
 <details open class="solo-avaluo"><summary>5. Dimensiones y colindancias</summary><div class="body grid">
-  <span class="lbl full">Según escritura pública</span>
-  <label>Medida norte (m)<input type="number" step="any" min="0" data-k="medN"></label>
-  <label>Colinda al norte con<input data-k="colN"></label>
-  <label>Medida sur (m)<input type="number" step="any" min="0" data-k="medS"></label>
-  <label>Colinda al sur con<input data-k="colS"></label>
-  <label>Medida este (m)<input type="number" step="any" min="0" data-k="medE"></label>
-  <label>Colinda al este con<input data-k="colE"></label>
-  <label>Medida oeste (m)<input type="number" step="any" min="0" data-k="medO"></label>
-  <label>Colinda al oeste con<input data-k="colO"></label>
+  <p class="hint full">Llene solo los rumbos que use. Los diagonales (noreste, noroeste, sureste, suroeste) son para terrenos que no están cuadrados a los puntos cardinales; los que queden vacíos no salen en el informe.</p>
+  <label class="full chk"><input type="checkbox" data-k="igualEsc"> Lo encontrado en el terreno es igual a la escritura (medidas, colindancias y área)</label>
+  <div class="full" id="rumbos">
+    <div class="rum cab"><b>Rumbo</b><b class="g2">Según escritura</b><b class="g2 enc">Encontrada en el terreno</b><b class="enc">Diferencia</b></div>
+    <div class="rum" data-rum="N"><b>Norte</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medN" aria-label="Medida norte según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colN" aria-label="Colinda al norte según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medNe" aria-label="Medida norte encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colNe" aria-label="Colinda al norte encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="S"><b>Sur</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medS" aria-label="Medida sur según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colS" aria-label="Colinda al sur según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medSe" aria-label="Medida sur encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colSe" aria-label="Colinda al sur encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="E"><b>Este</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medE" aria-label="Medida este según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colE" aria-label="Colinda al este según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medEe" aria-label="Medida este encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colEe" aria-label="Colinda al este encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="O"><b>Oeste</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medO" aria-label="Medida oeste según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colO" aria-label="Colinda al oeste según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medOe" aria-label="Medida oeste encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colOe" aria-label="Colinda al oeste encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="NE"><b>Noreste</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medNE" aria-label="Medida noreste según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colNE" aria-label="Colinda al noreste según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medNEe" aria-label="Medida noreste encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colNEe" aria-label="Colinda al noreste encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="NO"><b>Noroeste</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medNO" aria-label="Medida noroeste según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colNO" aria-label="Colinda al noroeste según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medNOe" aria-label="Medida noroeste encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colNOe" aria-label="Colinda al noroeste encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="SE"><b>Sureste</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medSE" aria-label="Medida sureste según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colSE" aria-label="Colinda al sureste según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medSEe" aria-label="Medida sureste encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colSEe" aria-label="Colinda al sureste encontrada"></label>
+      <span class="dif enc"></span></div>
+    <div class="rum" data-rum="SO"><b>Suroeste</b>
+      <label><span>Escritura (m)</span><input type="number" step="any" min="0" data-k="medSO" aria-label="Medida suroeste según escritura"></label>
+      <label><span>Colinda con</span><input data-k="colSO" aria-label="Colinda al suroeste según escritura"></label>
+      <label class="enc"><span>Encontrada (m)</span><input type="number" step="any" min="0" data-k="medSOe" aria-label="Medida suroeste encontrada"></label>
+      <label class="enc"><span>Colinda con</span><input data-k="colSOe" aria-label="Colinda al suroeste encontrada"></label>
+      <span class="dif enc"></span></div>
+  </div>
   <label>Área según escritura<input type="number" step="any" min="0" data-k="areaTerreno"></label>
   <label>Unidad<select data-k="unidadTerreno"><option value="m2">m²</option><option value="v2">vr²</option></select></label>
   <div class="full calc" id="cTerreno">Ingrese el área según escritura.</div>
   <label>Ubicación en la manzana<input data-k="ubicManzana" list="lUbicMz"></label>
   <label>Forma del terreno<input data-k="forma" list="lForma"></label>
   <label>Topografía<input data-k="topografia" list="lTopo"></label>
-  <label class="full chk"><input type="checkbox" data-k="igualEsc"> Las medidas, colindancias y área encontradas son iguales a las de escritura</label>
-  <span class="lbl full enc">Encontradas en el terreno</span>
-  <label class="enc">Medida norte (m)<input type="number" step="any" min="0" data-k="medNe"></label>
-  <label class="enc">Colinda al norte con<input data-k="colNe"></label>
-  <label class="enc">Medida sur (m)<input type="number" step="any" min="0" data-k="medSe"></label>
-  <label class="enc">Colinda al sur con<input data-k="colSe"></label>
-  <label class="enc">Medida este (m)<input type="number" step="any" min="0" data-k="medEe"></label>
-  <label class="enc">Colinda al este con<input data-k="colEe"></label>
-  <label class="enc">Medida oeste (m)<input type="number" step="any" min="0" data-k="medOe"></label>
-  <label class="enc">Colinda al oeste con<input data-k="colOe"></label>
   <label class="enc">Área encontrada<input type="number" step="any" min="0" data-k="areaEnc"></label>
   <label class="enc">Unidad<select data-k="unidadEnc"><option value="m2">m²</option><option value="v2">vr²</option></select></label>
   <label class="enc">Área para el avalúo<select data-k="areaUsar"><option value="menor">La menor de las dos</option><option value="escritura">Según escritura</option><option value="encontrada">Encontrada</option></select></label>
@@ -573,7 +622,6 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 </div></details>
 
 <details open class="solo-avaluo"><summary>8. Materiales de construcción</summary><div class="body grid">
-  <label>Cimentación<input data-k="matCim" list="lmCim"></label>
   <label>Estructura<input data-k="matEstructura" list="lmEstr"></label>
   <label>Repello<input data-k="matRepello" list="lmRepello"></label>
   <label>Pisos<input data-k="matPisos" list="lmPisos" placeholder="vacío = los de los ambientes"></label>
@@ -590,6 +638,14 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>Pintura<input data-k="matPintura" list="lmPintura"></label>
   <label>Instalaciones hidrosanitarias<input data-k="matHidro" list="lmHidro"></label>
   <label class="full">Instalaciones eléctricas<input data-k="matElec" list="lmElec"></label>
+  <span class="lbl full">Firme de concreto (solo si hay)</span>
+  <label>Largo (m)<input type="number" step="any" min="0" data-k="firL"></label>
+  <label>Ancho (m)<input type="number" step="any" min="0" data-k="firA"></label>
+  <label>Espesor (cm, opcional)<input type="number" step="any" min="0" data-k="firE"></label>
+  <div class="full calc" id="cFirme"></div>
+  <div class="full"><button type="button" class="fb" data-amej="firme">+ Llevar a la valuación</button></div>
+  <div class="full fsec" data-sec="firme"></div>
+  <span class="lbl full">Fotos de la construcción</span>
   <div class="full fsec" data-sec="construccion"></div>
 </div></details>
 
@@ -603,6 +659,16 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <label><input type="checkbox" data-k="sTerraceria">Calle de terracería</label>
     <label><input type="checkbox" data-k="sLuz">Energía eléctrica</label>
     <label><input type="checkbox" data-k="sAlcant">Alcantarillado</label>
+    <label><input type="checkbox" data-k="sCisterna">Cisterna</label>
+  </div>
+  <div class="grid" id="cajaCis" style="margin-top:8px">
+    <span class="lbl full">Medidas de la cisterna</span>
+    <label>Largo (m)<input type="number" step="any" min="0" data-k="cisL"></label>
+    <label>Ancho (m)<input type="number" step="any" min="0" data-k="cisA"></label>
+    <label>Profundidad (m)<input type="number" step="any" min="0" data-k="cisP"></label>
+    <div class="full calc" id="cCis"></div>
+    <div class="full"><button type="button" class="fb" data-amej="cisterna">+ Llevar a la valuación</button></div>
+    <div class="full fsec" data-sec="cisterna"></div>
   </div>
   <label style="margin-top:8px">Otros servicios<input data-k="sOtros"></label>
 </div></details>
@@ -698,7 +764,6 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 <datalist id="lUsoAct"><option>Comercial</option><option>Habitacional</option><option>Mixto</option><option>Desocupado</option></datalist>
 <datalist id="lVecindario"><option>Alta</option><option>Media – alta, predominantemente comercial.</option><option>Media – alta, predominantemente residencial.</option><option>Media</option><option>Media – baja</option><option>Baja</option></datalist>
 <datalist id="lConstPred"><option>Viviendas de bloque y concreto, principalmente de uno y dos niveles.</option><option>Locales y edificaciones comerciales de bloque y concreto, principalmente de uno y dos niveles.</option></datalist>
-<datalist id="lmCim"><option>Concreto reforzado.</option><option>Zapata corrida de concreto reforzado.</option><option>Zapatas aisladas de concreto reforzado.</option></datalist>
 <datalist id="lmEstr"><option>Columnas, vigas, soleras y castillos de concreto reforzado</option><option>Estructura de acero</option></datalist>
 <datalist id="lmRepello"><option>Mortero cemento-arena.</option><option>N/A</option></datalist>
 <datalist id="lmPisos"><option>Cerámica</option><option>Porcelanato</option><option>Concreto pulido</option><option>Firme de concreto</option><option>Granito mosaico</option></datalist>
@@ -756,10 +821,10 @@ let logo = null;      // {data:'data:image/png;base64,…', w, h}
 const $ = s => document.querySelector(s);
 const form = $('#f');
 let rooms = [], zonas = [], mejoras = [];
-let VALUADOR = {};   // datos del valuador que se recuerdan en este dispositivo
+const VAL = ['valNombre', 'valColeg', 'valCnbs', 'valResol'];   // fijos: salen de «Empresa», no de cada informe
 
 const EMPRESA_DEF = 'Grupo ORSA';
-const DEFAULTS = {encabezado:'INFORME DE AVALÚO', ponerFirma:true, unidadTerreno:'m2', unidadEnc:'m2', vidaUtil:'60', zonaUR:'Urbana', dominio:'Pleno', igualEsc:true, areaUsar:'menor', fisuras:'No', grietas:'No',
+const DEFAULTS = {encabezado:'INFORME DE AVALÚO', unidadTerreno:'m2', unidadEnc:'m2', vidaUtil:'60', zonaUR:'Urbana', dominio:'Pleno', igualEsc:false, areaUsar:'menor', fisuras:'No', grietas:'No',
   entObs:'Los entornos cercanos mencionados se encuentran en un radio de 1 km (aprox. 5 minutos en vehículo).',
   consideraciones:'No se realizaron estudios de mecánica de suelos ni levantamientos topográficos independientes; las áreas, dimensiones y colindancias consideradas corresponden a la documentación proporcionada para efectos del presente avalúo.\n'
     + 'La documentación legal presentada no fue objeto de un análisis jurídico; cualquier situación relacionada con la titularidad, gravámenes, limitaciones al dominio o conflictos legales deberá ser verificada por un profesional del derecho.\n'
@@ -827,6 +892,7 @@ function guardarConfig(){
   if(!yo || !yo.es_admin) return;
   if(!cfgLista){ estado('No se pudo leer la configuración de la empresa. Revise el internet y vuelva a abrir la app.'); return; }
   config.zonas = zonas; config.logo = logo;
+  if(hayFirmas) SELLOS.forEach(([k]) => { delete config[k]; });      // ya no van en los datos que ven todos
   DB.set('varios', 'config', config);
   clearTimeout(cfgTmr);
   cfgTmr = setTimeout(async () => {
@@ -880,11 +946,12 @@ function lsSet(k,val){ try { localStorage.setItem(k, JSON.stringify(val)); } cat
 function leer(){
   const d = {};
   form.querySelectorAll('[data-k]').forEach(el => { d[el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+  VAL.forEach(k => { d[k] = config[k] || ''; });
   return d;
 }
 function escribir(d){
   form.querySelectorAll('[data-k]').forEach(el => {
-    const k = el.dataset.k, val = d[k] != null ? d[k] : (DEFAULTS[k] != null ? DEFAULTS[k] : (config[k] || VALUADOR[k] || ''));
+    const k = el.dataset.k, val = VAL.includes(k) ? (config[k] || '') : (d[k] != null ? d[k] : (DEFAULTS[k] != null ? DEFAULTS[k] : (config[k] || '')));
     if(el.type === 'checkbox') el.checked = !!val; else el.value = val;
   });
 }
@@ -1129,21 +1196,36 @@ function portadaFoto(maxH){
   return `<p class="portada"><img src="${urlDe(f)}" width="${w}" height="${h}" alt="Fachada"></p>`;
 }
 const SELLOS = [['selloEmp', 'Sello de la empresa'], ['firma', 'Firma'], ['selloIng', 'Sello del ingeniero']];
-// la firma guardada solo sale si el valuador del informe es el mismo que puso el administrador
-function esValuadorFijo(d){
-  if(config.valCnbs && d.valCnbs) return config.valCnbs.replace(/\D/g, '') === d.valCnbs.replace(/\D/g, '');
-  return !config.valNombre || sinAcentos(config.valNombre) === sinAcentos(d.valNombre);
+/* La firma y los sellos solo los recibe el usuario que firma (tabla «firmas» en la nube); a los demás no les llegan */
+let sellos = {}, firmante = null, puestos = [], hayFirmas = false;
+const soyFirmante = () => !!yo && firmante === yo.id;
+async function traerFirma(){
+  const clave = 'firma:' + yo.id;
+  if(enLinea()) try {
+    const {data, error} = await sb.rpc('estado_firma');
+    if(!error && data){
+      hayFirmas = true; firmante = data.usuario || null; puestos = data.puestos || [];
+      if(soyFirmante()){
+        const m = await sb.rpc('mis_sellos');
+        if(!m.error){ sellos = m.data || {}; await DB.set('varios', clave, {firmante, puestos, sellos}); }
+        else sellos = ((await DB.get('varios', clave)) || {}).sellos || {};
+      } else { sellos = {}; await DB.del('varios', clave); }
+      return;
+    }
+  } catch(e){ console.warn('firma', e); }
+  const g = await DB.get('varios', clave);
+  if(g){ firmante = g.firmante; puestos = g.puestos; sellos = g.sellos || {}; }
 }
 function sellosHTML(d, alto, ancho){
-  if(!d.ponerFirma || !esValuadorFijo(d)) return '';
-  const l = SELLOS.map(([k, t]) => [config[k], t]).filter(x => x[0]); if(!l.length) return '';
+  if(!soyFirmante()) return '';
+  const l = SELLOS.map(([k, t]) => [sellos[k], t]).filter(x => x[0]); if(!l.length) return '';
   // el sello ancho de la empresa va un poco más bajo, como en el avalúo de ejemplo
   const rel = i => i.w / i.h > 1.8 ? 0.68 : 1, total = l.reduce((s, [i]) => s + i.w / i.h * rel(i), 0);
   const h = Math.min(alto, (ancho - l.length * 12) / total);
   return l.map(([i, t]) => `<img src="${i.data}" width="${Math.round(i.w / i.h * rel(i) * h)}" height="${Math.round(rel(i) * h)}" alt="${t}">`).join('&nbsp; ');
 }
-function firmaHTML(d, alto = 105, ancho = 520){
-  const img = sellosHTML(d, alto, ancho);
+function firmaHTML(d, alto = 105, ancho = 520, conSellos = true){
+  const img = conSellos ? sellosHTML(d, alto, ancho) : '';
   const reg = [d.valCnbs ? 'CNBS #' + esc(d.valCnbs) : '', d.valColeg ? 'CICH ' + esc(d.valColeg) : ''].filter(Boolean).join(', ');
   return `${img ? img + '<br>' : '<br><br><br>'}______________________________________<br><b>${val(d, 'valNombre', 'nombre del valuador')}</b>${reg ? `<br><b>Registro ${reg}</b>` : ''}`;
 }
@@ -1181,31 +1263,56 @@ ${logoHTML(78)}
 ${portadaFoto(sellos ? 250 : 285)}
 ${pieEmpresa()}`;
 }
+const RUMBOS = [['NORTE', 'N'], ['SUR', 'S'], ['ESTE', 'E'], ['OESTE', 'O'], ['NORESTE', 'NE'], ['NOROESTE', 'NO'], ['SURESTE', 'SE'], ['SUROESTE', 'SO']];
+function rumbosUsados(d){   // con rumbos diagonales salen solo los llenos; si no, los cuatro de siempre
+  const lleno = k => d['med' + k] || d['col' + k] || (!d.igualEsc && (d['med' + k + 'e'] || d['col' + k + 'e']));
+  return RUMBOS.some(([, k]) => k.length > 1 && lleno(k)) ? RUMBOS.filter(([, k]) => lleno(k)) : RUMBOS.slice(0, 4);
+}
+function difMedida(d, k){
+  const a = d['med' + k], b = d.igualEsc ? a : d['med' + k + 'e'];
+  return a && b ? r2(num(b) - num(a)) : null;
+}
+const conSigno = x => x == null ? '—' : (Math.abs(x) < 0.005 ? '0.00' : (x > 0 ? '+' : '−') + f2(Math.abs(x)));
 function tablaColindancias(d, c){
-  const lados = [['NORTE', 'N'], ['SUR', 'S'], ['ESTE', 'E'], ['OESTE', 'O']];
-  const fila = (s, med, col) => `<tr><td class="c">${s}:</td><td class="c">${med ? f2(num(med)) : '—'}</td><td colspan="4">${col ? esc(col) : falta('completar')}</td></tr>`;
-  const areas = (lbl, v2) => `<tr><td colspan="2" class="c sinB">${lbl}</td><td class="c">Metros cuadrados (m²)</td><td class="c" colspan="2">Varas cuadradas (vr²)</td><td class="c">Manzanas (Mz)</td></tr>
-<tr><td colspan="2" class="sinT"></td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c" colspan="2">${v2 ? f2(v2) : '—'}</td><td class="c">${v2 ? f2(v2 / V2_POR_MZ) : '—'}</td></tr>`;
-  const cab = '<tr class="gris"><td>COLINDANCIAS</td><td>MEDIDA EN METROS</td><td colspan="4">COLINDANTES</td></tr>';
   const enc = k => d.igualEsc ? d[k] : d[k + 'e'];
+  const med = m => m ? f2(num(m)) : '—', col = x => x ? esc(x) : falta('completar');
   const dif = c.v2Esc && c.v2Enc ? c.v2Enc - c.v2Esc : null;
-  const fd = x => x == null || Math.abs(x) < 0.005 ? '-' : f2(x);
-  return `<table data-cols="18,14,19,16,15,18">
-${bar('DIMENSIONES Y COLINDANCIAS DEL TERRENO, SEGÚN ESCRITURA PÚBLICA', 6)}
-${cab}
-${lados.map(([s, k]) => fila(s, d['med' + k], d['col' + k])).join('')}
-${areas('Área según escritura:', c.v2Esc)}
+  const area = (l, v2, fin) => `<tr><td>${l}</td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td><td class="c">${v2 ? f2(v2 / V2_POR_MZ) : '—'}</td>${fin}</tr>`;
+  return `<table data-cols="14,11,26,11,26,12">
+${bar('DIMENSIONES Y COLINDANCIAS DEL TERRENO', 6)}
+<tr class="gris"><td rowspan="2">RUMBO</td><td colspan="2"><b>SEGÚN ESCRITURA PÚBLICA</b></td><td colspan="2"><b>ENCONTRADAS EN EL TERRENO</b></td><td rowspan="2">DIF. (m)</td></tr>
+<tr class="gris"><td>Metros</td><td>Colindante</td><td>Metros</td><td>Colindante</td></tr>
+${rumbosUsados(d).map(([s, k]) => `<tr><td class="c">${s}</td><td class="c">${med(d['med' + k])}</td><td>${col(d['col' + k])}</td><td class="c">${med(enc('med' + k))}</td><td>${col(enc('col' + k))}</td><td class="c">${conSigno(difMedida(d, k))}</td></tr>`).join('')}
+</table>
+<table data-cols="18,14,19,16,15,18">
 <tr><td>Ubicación del inmueble</td><td class="c">${val(d, 'ubicManzana')}</td><td class="c">Forma del terreno:</td><td class="c">${val(d, 'forma')}</td><td class="c">Topografía:</td><td class="c">${val(d, 'topografia')}</td></tr>
-${bar('DIMENSIONES Y COLINDANCIAS DEL TERRENO ENCONTRADAS', 6)}
-${cab}
-${lados.map(([s, k]) => fila(s, enc('med' + k), enc('col' + k))).join('')}
-${areas('Área encontrada:', c.v2Enc)}
-<tr class="gris"><td>Descripción</td><td>m²</td><td>vr²</td><td>Área utilizada avalúo (vr²)</td><td colspan="2">Comentarios</td></tr>
-<tr><td>Área según escritura</td><td class="c">${c.v2Esc ? f2(c.v2Esc * M2_POR_V2) : '—'}</td><td class="c">${c.v2Esc ? f2(c.v2Esc) : '—'}</td><td class="c sinB"><b>${c.aV2 ? f2(c.aV2) : '—'}</b></td><td colspan="2" class="c sinB">${comentarioAreas(d, c)}</td></tr>
-<tr><td>Área encontrada</td><td class="c">${c.v2Enc ? f2(c.v2Enc * M2_POR_V2) : '—'}</td><td class="c">${c.v2Enc ? f2(c.v2Enc) : '—'}</td><td class="sinT sinB"></td><td colspan="2" class="sinT sinB"></td></tr>
-<tr><td>Diferencia de áreas</td><td class="c">${fd(dif == null ? null : dif * M2_POR_V2)}</td><td class="c">${fd(dif)}</td><td class="sinT"></td><td colspan="2" class="sinT"></td></tr>
+</table>
+<table data-cols="21,13,13,13,16,24">
+${bar('COMPARACIÓN DE ÁREAS', 6)}
+<tr class="gris"><td>Descripción</td><td>m²</td><td>vr²</td><td>Manzanas</td><td>Área utilizada avalúo (vr²)</td><td>Comentarios</td></tr>
+${area('Según escritura', c.v2Esc, `<td class="c" rowspan="3"><b>${c.aV2 ? f2(c.aV2) : '—'}</b></td><td class="c" rowspan="3">${comentarioAreas(d, c)}</td>`)}
+${area('Encontrada en el terreno', c.v2Enc, '')}
+<tr><td>Diferencia</td><td class="c">${conSigno(dif == null ? null : dif * M2_POR_V2)}</td><td class="c">${conSigno(dif)}</td><td class="c">${conSigno(dif == null ? null : dif / V2_POR_MZ)}</td></tr>
 </table>`;
 }
+/* firme y cisterna */
+function medFirme(d){
+  const l = num(d.firL), a = num(d.firA), e = num(d.firE); if(!l || !a) return null;
+  return {cant: l * a, txt: `${f2(l)} m × ${f2(a)} m = ${f2(l * a)} m²${e ? `, ${+e.toFixed(1)} cm de espesor` : ''}`};
+}
+function medCisterna(d){
+  const l = num(d.cisL), a = num(d.cisA), p = num(d.cisP); if(!d.sCisterna || !l || !a) return null;
+  return {cant: 1, txt: `${f2(l)} m × ${f2(a)} m${p ? ` × ${f2(p)} m = ${f2(l * a * p)} m³` : ''}`};
+}
+form.addEventListener('click', e => {
+  const q = e.target.dataset.amej; if(!q) return;
+  const m = (q === 'firme' ? medFirme : medCisterna)(leer()), desc = q === 'firme' ? 'Firme de concreto' : 'Cisterna';
+  if(!m){ alert('Escriba primero el largo y el ancho.'); return; }
+  const ya = mejoras.find(x => sinAcentos(x.desc) === sinAcentos(desc)), cant = String(r2(m.cant));
+  if(ya) ya.cant = cant; else mejoras.push(Object.assign(nuevaMejora(), {desc, unidad: q === 'firme' ? 'm²' : 'u', cant}));
+  pintarMejoras(); actualizar();
+  avisoCorto(`${desc}: ${ya ? 'cantidad actualizada' : 'agregado'} en la sección 12. Falta el valor unitario.`);
+});
 function paginaDatos(d, c){
   return `<table data-cols="38,62">
 ${bar('DATOS DEL VALUADOR', 2)}
@@ -1246,7 +1353,7 @@ function paginaConstruccion(d){
   const unicos = campo => [...new Set(rooms.map(r => (r[campo] || '').trim()).filter(Boolean))];
   const pisos = d.matPisos || cap(joinY(unicos('piso')));
   const cielo = d.matCielo || cap(joinY(unicos('cielo')));
-  const mat = [['Cimentación:', d.matCim], ['Estructura:', d.matEstructura], ['Repello:', d.matRepello], ['Pisos:', pisos],
+  const mat = [...(medFirme(d) ? [['Firme de concreto:', medFirme(d).txt]] : []), ['Estructura:', d.matEstructura], ['Repello:', d.matRepello], ['Pisos:', pisos],
                ['Paredes internas:', d.matParInt], ['Paredes externas:', d.matParExt], ['Cielo falso:', cielo], ['Entrepiso:', d.matEntrepiso],
                ['Techos:', d.matTechos], ['Puertas:', d.matPuertas], ['Ventanas:', d.matVentanas], ['Portones:', d.matPortones],
                ['Balcones:', d.matBalcones], ['Baños:', d.matBanos], ['Pintura:', d.matPintura], ['Instalaciones hidrosanitarias:', d.matHidro],
@@ -1281,6 +1388,7 @@ ${bar('SERVICIOS BÁSICOS EN LA ZONA', 6)}
 <tr><td class="c">Agua potable</td><td class="c">${SN(d.sAgua)}</td><td class="c">Internet/cable</td><td class="c">${SN(d.sInternet)}</td><td class="c">Calle pavimentada</td><td class="c">${SN(d.sPavimentada)}</td></tr>
 <tr><td class="c">Teléfono/celular</td><td class="c">${SN(d.sTel)}</td><td class="c">Fosa séptica</td><td class="c">${SN(d.sFosa)}</td><td class="c">Calle terracería</td><td class="c">${SN(d.sTerraceria)}</td></tr>
 <tr><td class="c">Energía eléctrica</td><td class="c">${SN(d.sLuz)}</td><td class="c">Alcantarillado</td><td class="c">${SN(d.sAlcant)}</td><td class="c">Otros</td><td class="c">${esc(d.sOtros || '')}</td></tr>
+<tr><td class="c">Cisterna</td><td class="c">${SN(d.sCisterna)}</td><td class="c">Medidas</td><td class="c" colspan="3">${medCisterna(d) ? medCisterna(d).txt : (d.sCisterna ? falta('medidas de la cisterna') : '—')}</td></tr>
 </table>
 <table data-cols="17,11,4,13,4,11,4,13,4,11,4">
 <tr class="gris"><td colspan="11" class="tcond">Condiciones a la fecha de la inspección</td></tr>
@@ -1306,10 +1414,10 @@ ${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 12')
 <tr class="verde"><td colspan="5" class="n">Valor total del inmueble y mejoras construidas</td><td class="n">${L(c.total)}</td></tr>
 <tr class="letras"><td colspan="6">${letrasMoneda(c.total)}</td></tr>
 <tr class="decl"><td colspan="6">"${esc(config.declaracion || DECLARACION)}"</td></tr>
-<tr><td colspan="6" class="firma">${firmaHTML(d)}</td></tr>
+<tr><td colspan="6" class="firma">${firmaHTML(d, 0, 0, false)}</td></tr>
 </table>`;
 }
-function paginaComentarios(d){
+function paginaComentarios(d, ultima){
   const com = lineas(d.comentarios), cons = lineas(d.consideraciones);
   const lista = (l, t) => l.length ? l.map((x, i) => `<tr><td class="j">${i + 1}.- ${esc(x)}</td></tr>`).join('') : `<tr><td>${falta(t)}</td></tr>`;
   return `<table data-cols="100">
@@ -1317,7 +1425,7 @@ ${bar('COMENTARIOS', 1)}
 ${lista(com, 'escribir los comentarios en la sección 13')}
 ${bar('CONSIDERACIONES DEL VALUADOR', 1)}
 ${lista(cons, 'escribir las consideraciones en la sección 13')}
-<tr><td class="firma">${firmaHTML(d)}</td></tr>
+<tr><td class="firma">${firmaHTML(d, 105, 520, ultima)}</td></tr>
 </table>`;
 }
 /* páginas de fotos */
@@ -1363,7 +1471,8 @@ function anexoFotos(){
 function informe(){
   const d = leer(), c = calcular(d);
   if(tipoInf === 'avance') return informeAvance(d);
-  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d) + anexoFotos();
+  const anexo = anexoFotos();
+  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d, !anexo) + anexo;
 }
 
 /* ---------- actualización ---------- */
@@ -1371,8 +1480,16 @@ let tmr;
 function actualizar(){
   const d = leer(), c = calcular(d);
   document.querySelectorAll('#f .enc').forEach(el => { el.hidden = !!d.igualEsc; });
-  $('#avisoFirma').textContent = !SELLOS.some(([k]) => config[k]) ? 'El administrador aún no ha subido la firma ni los sellos: queda el espacio para firmar a mano.'
-    : (esValuadorFijo(d) ? '' : 'El valuador de este informe no es ' + (config.valNombre || 'el de la firma guardada') + ', así que no salen sus sellos.');
+  $('#avisoFirma').textContent = !soyFirmante() ? '✍️ La firma y los sellos solo salen cuando el ingeniero saca el PDF o el Word desde su propio usuario. Desde el suyo queda el espacio en blanco.'
+    : (puestos.length ? '✍️ Usted firma los informes: su firma y los sellos salen en la primera y en la última hoja.' : 'Usted firma los informes, pero el administrador aún no ha subido la firma ni los sellos.');
+  $('#rumbos').classList.toggle('igual', !!d.igualEsc);
+  document.querySelectorAll('#rumbos [data-rum]').forEach(el => {
+    const x = difMedida(d, el.dataset.rum), s = el.querySelector('.dif');
+    s.textContent = x == null ? '' : (Math.abs(x) < 0.005 ? '✓ igual' : conSigno(x) + ' m'); s.style.color = x && Math.abs(x) >= 0.005 ? '#b00' : '#1a7a35';
+  });
+  $('#cajaCis').hidden = !d.sCisterna;
+  $('#cFirme').textContent = medFirme(d) ? medFirme(d).txt : 'Si no hay firme, déjelo vacío: no sale en el informe.';
+  $('#cCis').textContent = medCisterna(d) ? medCisterna(d).txt : 'Escriba las medidas de la cisterna.';
   $('#cTerreno').innerHTML = c.v2Esc ? `<b>${f2(c.v2Esc * M2_POR_V2)} m²</b> = <b>${f2(c.v2Esc)} vr²</b> = ${f2(c.v2Esc / V2_POR_MZ)} manzanas` : 'Ingrese el área según escritura.';
   $('#cArea').innerHTML = c.aV2 ? `Área que se usa en el avalúo: <b>${f2(c.aV2)} vr²</b> (${f2(c.aV2 * M2_POR_V2)} m²)` + (!d.igualEsc && c.v2Enc ? ` · encontrada: ${f2(c.v2Enc)} vr²` : '') : '—';
   $('#cPrecio').innerHTML = c.precioV2 ? `${L(c.precioV2)}/vr² × ${f2(c.aV2)} vr² = <b>${L(c.vTerreno)}</b>` : 'Elija una zona o escriba el valor por vr².';
@@ -1434,6 +1551,14 @@ $('#bAddMejora').addEventListener('click', () => {
   mejoras.push(m); pintarMejoras(); actualizar();
   const c = document.querySelectorAll('#mejoras .mej'); c[c.length - 1].querySelector('input').focus();
 });
+/* ---------- consulta en el portal del Instituto de la Propiedad (no ofrece conexión directa) ---------- */
+form.addEventListener('click', e => {
+  const k = e.target.dataset.sinap; if(!k) return;
+  const n = leer()[k], que = k === 'matricula' ? 'la matrícula' : 'la clave catastral';
+  if(!n){ alert('Escriba primero ' + que + '.'); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(n).then(() => avisoCorto(`Se copió ${que} ${n}. Péguela en el portal.`), () => {});
+  window.open('https://www.sinap.hn/', '_blank', 'noopener');
+});
 /* ---------- ubicación con el GPS del teléfono ---------- */
 const dms = (x, pos, neg) => { const s = x < 0 ? neg : pos; x = Math.abs(x); const g = Math.floor(x), mf = (x - g) * 60, m = Math.floor(mf), sg = ((mf - m) * 60).toFixed(1); return `${g}°${String(m).padStart(2, '0')}'${sg.padStart(4, '0')}"${s}`; };
 $('#bGps').addEventListener('click', () => {
@@ -1456,23 +1581,31 @@ function pintarCfg(){
 }
 form.addEventListener('input', e => {
   const k = e.target.dataset.cfg; if(!k || !yo || !yo.es_admin) return;
-  const antes = config[k] || ''; config[k] = e.target.value.trim(); guardarConfig();
+  config[k] = e.target.value.trim(); guardarConfig();
   const el = /^val[A-Z]/.test(k) && form.querySelector(`[data-k="${k}"]`);      // el informe abierto toma el dato nuevo
-  if(el && (!el.value || el.value === antes)){ el.value = config[k]; actualizar(); }
+  if(el){ el.value = config[k]; actualizar(); }
   clearTimeout(tmrCfg); tmrCfg = setTimeout(() => { $('#rep').innerHTML = informe(); }, 300);
 });
 function pintarFirma(){
-  $('#sellosBox').innerHTML = SELLOS.map(([k, t]) => `<div><b>${t}</b>${config[k] ? `<img src="${config[k].data}" alt="">` : '<span class="hint">Sin imagen</span>'}
-    <label class="fb" style="margin:0">${config[k] ? 'Cambiar' : 'Subir'}<input type="file" accept="image/png,image/jpeg" data-sello="${k}" hidden></label>${config[k] ? `<button type="button" class="mini" data-qsello="${k}">Quitar</button>` : ''}</div>`).join('');
+  const quien = firmante && perfiles[firmante];
+  $('#sellosBox').innerHTML = !hayFirmas ? '<p class="hint" style="color:#b00">Para subir la firma y los sellos se necesita internet y haber ejecutado el archivo «3_una_persona.sql» en Supabase.</p>'
+    : SELLOS.map(([k, t]) => `<div><b>${t}</b><span class="hint">${puestos.includes(k) ? 'Guardado ✓' : 'Sin imagen'}</span>
+    <label class="fb" style="margin:0">${puestos.includes(k) ? 'Cambiar' : 'Subir'}<input type="file" accept="image/png,image/jpeg" data-sello="${k}" hidden></label>${puestos.includes(k) ? `<button type="button" class="mini" data-qsello="${k}">Quitar</button>` : ''}</div>`).join('')
+    + `<p class="hint">Por seguridad las imágenes no se muestran aquí. Solo salen en los informes que saca <b>${quien ? esc(quien) : 'la persona que firma'}</b>${quien ? '' : ' (elíjala en «Usuarios»)'}.</p>`;
+}
+async function guardarSello(k, img){
+  const {error} = await sb.rpc('guardar_sello', {p_clave: k, p_img: img});
+  if(error){ alert('No se pudo guardar: ' + msgError(error)); return; }
+  await traerFirma(); pintarFirma(); actualizar();
 }
 $('#sellosBox').addEventListener('click', e => {
   const k = e.target.dataset.qsello; if(!k || !confirm('¿Quitar esta imagen de todos los informes?')) return;
-  delete config[k]; guardarConfig(); pintarFirma(); actualizar();
+  guardarSello(k, null);
 });
 $('#sellosBox').addEventListener('change', e => {
   const k = e.target.dataset.sello, file = e.target.files && e.target.files[0]; if(!k || !file) return;
   const img = new Image(), url = URL.createObjectURL(file);
-  img.onload = () => { config[k] = limpiarSello(img); URL.revokeObjectURL(url); guardarConfig(); pintarFirma(); $('#rep').innerHTML = informe(); };
+  img.onload = () => { const s = limpiarSello(img); URL.revokeObjectURL(url); guardarSello(k, s); };
   img.onerror = () => alert('No se pudo leer la imagen. Use un archivo PNG o JPG.');
   img.src = url;
 });
@@ -1504,8 +1637,8 @@ function migrar(obj){
   if(num(d.obrasMonto)) mej.push(Object.assign(nuevaMejora(), {desc: d.obrasDesc ? cap(d.obrasDesc) : 'Obras complementarias', unidad: 'global', cant: '1', vu: d.obrasMonto, dep: '0'}));
   const EST = {Nuevo: 'Excelente', Excelente: 'Excelente', Bueno: 'Buena', Regular: 'Regular', Malo: 'Mala'};
   const pon = (k, x) => { if(x && !d[k]) d[k] = x; };
-  pon('condGeneral', EST[d.estado]); pon('valNombre', d.valuador); pon('valColeg', d.registro);
-  pon('matCim', cap(d.cimentacion)); pon('matEstructura', d.columnas && 'Columnas y vigas de ' + d.columnas);
+  pon('condGeneral', EST[d.estado]); 
+  pon('matEstructura', d.columnas && 'Columnas y vigas de ' + d.columnas);
   pon('matParInt', cap(d.paredes)); pon('matEntrepiso', cap(d.entrepiso));
   pon('matTechos', cap([d.estTecho && 'estructura de ' + d.estTecho, d.cubierta && 'cubierta de ' + d.cubierta].filter(Boolean).join(' y ')));
   pon('matPuertas', cap(d.puertas)); pon('matVentanas', cap(d.ventanas));
@@ -1519,8 +1652,6 @@ function migrar(obj){
 }
 const fuera = el => el.type === 'file' || el.dataset.cfg || el.closest('#rooms') || el.closest('#zonas') || el.closest('#fotosBox') || el.closest('#mejoras');
 form.addEventListener('input', e => {
-  const k = e.target.dataset.k;
-  if(k && /^val[A-Z]/.test(k)){ VALUADOR[k] = e.target.value.trim(); DB.set('varios', 'valuador', VALUADOR); }
   if(!fuera(e.target)) actualizar();
 });
 form.addEventListener('change', e => { if(!fuera(e.target)) actualizar(); });
@@ -1676,7 +1807,7 @@ function secFoto(f){ return fotoSec[f.id] || ''; }
 function secciones(){
   if(tipoInf === 'avance') return ORD.map((n, i) => ['des:' + (i + 1), n + ' desembolso']);
   return [['fachada', 'Fachada'], ['croquis', 'Croquis de ubicación'], ['aereas', 'Fotografía aérea (dron)'], ['calle', 'Calle de acceso'],
-    ['terreno', 'Terreno'], ['construccion', 'Construcción'],
+    ['terreno', 'Terreno'], ['construccion', 'Construcción'], ['firme', 'Firme de concreto'], ['cisterna', 'Cisterna'],
     ...rooms.map((r, i) => ['amb:' + r.rid, `Ambiente ${i + 1}: ${nombreAmb(r)}`]), ['entorno', 'Entorno']];
 }
 function opcionesSec(sel){
@@ -1950,16 +2081,16 @@ ${filas}
 <tr><td><b>• ESTIMACIÓN ACTUAL LPS:</b></td><td class="n"><b>${LS(c.actual)}</b></td><td class="nada"></td></tr>
 <tr><td><b>• DIFERENCIA LPS:</b></td><td class="n"><b>${LS(c.dif)}</b></td><td class="nada"></td></tr></table>
 <table class="av" data-cols="45,55"><tr><td></td><td class="firma">${firmaHTML(d, 64, 330)}</td></tr></table>`;
+  const lst = fotos.filter(f => secFoto(f) === 'des:' + (i + 1));
   html += SALTO + encabezadoAvance(d, 'V. COMENTARIOS')
     + `<table class="av" data-cols="100"><tr><td class="txt esp">${parr([des.comentarios, espera].filter(Boolean).join('\n'), 'comentarios')}</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VI. DOCUMENTACIÓN ANEXA</td></tr><tr><td class="txt esp">Fotografías actualizadas de la obra a la fecha de la inspección.</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VII. DECLARACIÓN JURADA</td></tr><tr><td class="txt esp">${esc(config.declaracion || DECLARACION)}</td></tr>
-<tr><td class="firma"><br>${firmaHTML(d)}</td></tr></table>`;
-  const lst = fotos.filter(f => secFoto(f) === 'des:' + (i + 1));
+<tr><td class="firma"><br>${firmaHTML(d, 105, 520, !lst.length)}</td></tr></table>`;
   for(let k = 0; k < lst.length; k += 8){
-    const g = lst.slice(k, k + 8); let tr = '';
-    for(let j = 0; j < g.length; j += 2) tr += '<tr>' + [g[j], g[j + 1]].map(f => { if(!f) return '<td></td>'; const {w, h} = encaje(f, 300, 160); return `<td><img src="${urlDe(f)}" width="${w}" height="${h}" alt="">${f.descripcion ? '<br>' + esc(f.descripcion) : ''}</td>`; }).join('') + '</tr>';
-    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="50,50">${tr}</table>`;
+    const g = lst.slice(k, k + 8), cierre = k + 8 >= lst.length, altoF = cierre && g.length > 6 ? 130 : 160; let tr = '';
+    for(let j = 0; j < g.length; j += 2) tr += '<tr>' + [g[j], g[j + 1]].map(f => { if(!f) return '<td></td>'; const {w, h} = encaje(f, 300, altoF); return `<td><img src="${urlDe(f)}" width="${w}" height="${h}" alt="">${f.descripcion ? '<br>' + esc(f.descripcion) : ''}</td>`; }).join('') + '</tr>';
+    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="50,50">${tr}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
   }
   // mismos anchos y espacios en pantalla y PDF que en Word
   return html.replace(/data-cols="([\d,]+)">/g, (m, a) => m + '<colgroup>' + a.split(',').map(p => `<col style="width:${p}%">`).join('') + '</colgroup>')
@@ -2313,8 +2444,16 @@ function cargar(obj){
   if(d.zona) $('#selZona').value = d.zona;
   pintarAmbientes(); pintarMejoras(); pintarObra(); pintarSecciones(); actualizar();
 }
-async function abrirInforme(id){
+async function abrirInforme(id, copia){      // copia: solo se abre para duplicarlo, no hace falta que esté libre
+  abriendo = true;
+  try { await abrirInforme2(id, copia); } finally { if(!copia) abriendo = false; }
+}
+async function abrirInforme2(id, copia){
   if(guardTmr) await guardarYa();
+  if(!copia){
+    const quien = await tomarInforme(id);
+    if(quien){ const e = new Error(textoEnUso(quien)); e.enUso = true; throw e; }
+  }
   let reg = await DB.get('informes', id);
   if(enLinea() && !(reg && reg.pendiente)){
     const {data, error} = await sb.from('informes').select('*').eq('id', id).maybeSingle();
@@ -2354,6 +2493,8 @@ async function traerLista(){
     if(f){ f.resumen = r.resumen; f.pendiente = true; f.modificado_por = yo.id; }
     else filas.unshift({id: r.id, autor: r.autor || yo.id, resumen: r.resumen, modificado: new Date(r.local_mod).toISOString(), eliminado_en: null, pendiente: true});
   }
+  enUso = new Map();
+  if(enLinea()) try { const {data, error} = await sb.rpc('informes_en_uso'); if(!error) enUso = new Map((data || []).map(x => [x.informe_id, x.nombre])); } catch(e){}
   return filas;
 }
 async function abrirLista(){
@@ -2422,7 +2563,7 @@ function pintarLista(){
   $('#tablaLista').innerHTML = volver + (filas.length ? `<table class="tlista">
     <tr><th>Propietario</th><th>Ubicación</th><th class="n">Valor / avance</th><th>Hecho por</th><th>Modificado</th><th></th></tr>
     ${filas.map(x => { const r = x.resumen || {}; return `<tr data-id="${esc(x.id)}"${x.id === actualId ? ' class="actual"' : ''}>
-      <td><b>${r.tipo === 'avance' ? '🏗️ ' : ''}${esc(r.propietario || '(sin nombre)')}</b>${!enCarpeta && clienteDe(x) ? `<br><span class="hint">📁 ${esparP(x)}${esc(clienteDe(x))}</span>` : ''}${r.solicitante ? `<br><span class="hint">Solicita: ${esc(r.solicitante)}</span>` : ''}${x.pendiente ? '<br><span class="hint">⏳ sin subir a la nube</span>' : ''}</td>
+      <td><b>${r.tipo === 'avance' ? '🏗️ ' : ''}${esc(r.propietario || '(sin nombre)')}</b>${!enCarpeta && clienteDe(x) ? `<br><span class="hint">📁 ${esparP(x)}${esc(clienteDe(x))}</span>` : ''}${r.solicitante ? `<br><span class="hint">Solicita: ${esc(r.solicitante)}</span>` : ''}${enUso.has(x.id) ? `<br><span class="hint" style="color:#8a5a00">🔒 Lo está editando ${esc(enUso.get(x.id))}</span>` : ''}${x.pendiente ? '<br><span class="hint">⏳ sin subir a la nube</span>' : ''}</td>
       <td>${esc([r.direccion, r.municipio].filter(Boolean).join(', '))}</td>
       <td class="n">${r.tipo === 'avance' ? `${f2(r.avance || 0)} % de avance<br><span class="hint">${ORD[(r.desembolso || 1) - 1]} desembolso</span>` : (r.valor ? L(r.valor) : '')}</td>
       <td>${esc(perfiles[x.autor] || '')}</td>
@@ -2456,8 +2597,7 @@ $('#tablaLista').addEventListener('click', async e => {
   try {
     if(acc === 'abrir'){ await abrirInforme(id); cerrarLista(); }
     else if(acc === 'dup'){
-      await abrirInforme(id);
-      actualId = crypto.randomUUID(); autorActual = yo.id;
+      try { await abrirInforme(id, true); actualId = crypto.randomUUID(); autorActual = yo.id; } finally { abriendo = false; }
       fotoSec = {}; marcas = {}; pintarFotos([]);
       await guardarYa(); estado('Copia creada ✓ (sin fotos)'); cerrarLista();
     } else if(acc === 'del' || acc === 'restaurar'){
@@ -2468,7 +2608,7 @@ $('#tablaLista').addEventListener('click', async e => {
       if(acc === 'del' && id === actualId) await nuevoInforme();
       lista = await traerLista(); pintarLista();
     }
-  } catch(err){ alert('No se pudo completar: ' + msgError(err)); }
+  } catch(err){ alert(err.enUso ? err.message : 'No se pudo completar: ' + msgError(err)); if(err.enUso){ lista = await traerLista(); pintarLista(); } }
   finally { e.target.disabled = false; }
 });
 
@@ -2722,15 +2862,15 @@ const EJEMPLO = {
     dirEscritura:'Lote 12, bloque B, Colonia Ejemplo, Danlí, El Paraíso.', dirReferencia:'Media cuadra al sur de la escuela de la colonia.',
     lat:'13°51\'00.0"N', lon:'86°33\'00.0"W', zonaUR:'Urbana', dominio:'Pleno',
     instrumento:'000', fechaInstr:'2020-05-10', notario:'Nombre del notario', circunscripcion:'Danlí', matricula:'0000000', asiento:'1', gravamen:'Ninguno', fechaInscr:'2020-06-01',
-    medN:'10', colN:'Calle de acceso', medS:'10', colS:'Lote 22', medE:'14', colE:'Lote 11', medO:'14', colO:'Lote 13',
-    areaTerreno:'140', unidadTerreno:'m2', ubicManzana:'Medianero', forma:'Rectangular', topografia:'Plana', igualEsc:true, areaUsar:'menor',
+    medN:'10', colN:'Calle de acceso', medS:'10', colS:'Lote 22', medE:'14', colE:'Lote 11', medO:'14', colO:'Lote 13', medNe:'10', colNe:'Calle de acceso', medSe:'9.9', colSe:'Lote 22', medEe:'14', colEe:'Lote 11', medOe:'13.9', colOe:'Lote 13', areaEnc:'138.6', unidadEnc:'m2',
+    areaTerreno:'140', unidadTerreno:'m2', ubicManzana:'Medianero', forma:'Rectangular', topografia:'Plana', igualEsc:false, areaUsar:'menor',
     entSalud:'Centro de salud', entComercio:'Pulperías y supermercado', entRecreacion:'Parque de la colonia', entTransporte:'Taxis y buses',
     entEducacion:'Escuela y colegio', entIglesias:'Iglesia católica y evangélica', entBancos:'Agencia bancaria', entRestaurantes:'Comedores',
     carPotencial:'Alto – Zona residencial consolidada y con alta demanda.', carVentajas:'Zona tranquila, fácil acceso y cercanía a servicios.',
     carDesventajas:'No se observan desventajas relevantes.', carRiesgos:'No se observan riesgos aparentes de inundaciones, hundimientos ni derrumbes.',
     carAcceso:'Acceso directo mediante calle pavimentada, transitable durante todo el año.', carUso:'Habitacional', carVecindario:'Media',
     carConstPred:'Viviendas de bloque y concreto, principalmente de uno y dos niveles.',
-    matCim:'Zapata corrida de concreto reforzado.', matEstructura:'Columnas, vigas, soleras y castillos de concreto reforzado', matRepello:'Mortero cemento-arena.',
+    firL:'5', firA:'4', firE:'10', matEstructura:'Columnas, vigas, soleras y castillos de concreto reforzado', matRepello:'Mortero cemento-arena.',
     matParInt:'Bloque de concreto, repelladas, pulidas y pintadas', matParExt:'Bloque de concreto, repelladas, pulidas y pintadas', matEntrepiso:'N/A',
     matTechos:'Estructura de canaleta de acero y cubierta de lámina de aluzinc', matPuertas:'Tambor de madera', matVentanas:'Vidrio y aluminio tipo francesa',
     matPortones:'Metálicos', matBalcones:'Hierro', matBanos:'Sanitarios y lavamanos; enchape de paredes de cerámica', matPintura:'Pintura en paredes repelladas y pulidas',
@@ -2892,6 +3032,39 @@ async function unirse(id){
   });
 }
 setInterval(() => { if(yo && $('#acceso').hidden && canalId !== actualId) unirse(actualId); }, 2000);
+
+/* una sola persona por informe (la misma persona sí puede tenerlo en el teléfono y en la computadora) */
+let tomado = null, ultLatido = 0, latiendo = false, abriendo = false, enUso = new Map(), pase = '', ultAct = Date.now();
+['pointerdown', 'keydown', 'input', 'scroll'].forEach(n => document.addEventListener(n, () => { ultAct = Date.now(); }, {capture: true, passive: true}));
+const textoEnUso = q => `🔒 ${q} está editando este informe.\n\nPodrá entrar cuando esa persona salga.`;
+async function tomarInforme(id){      // devuelve el nombre de quien lo tiene; vacío = quedó para usted
+  if(!enLinea()) return '';
+  try {
+    const {data, error} = await sb.rpc('tomar_informe', {p_informe: id, p_aparato: APARATO});
+    if(error || data) return error ? '' : data;
+    tomado = id; ultLatido = Date.now(); return '';
+  } catch(e){ return ''; }
+}
+function soltarInforme(id){ sb.rpc('soltar_informe', {p_informe: id, p_aparato: APARATO}).then(() => {}, () => {}); }
+async function vigilar(){
+  if(abriendo || latiendo || !yo || !$('#acceso').hidden) return;
+  if(tomado && tomado !== actualId){ soltarInforme(tomado); tomado = null; }
+  const id = actualId;
+  if(!id || !enLinea() || (tomado === id && Date.now() - ultLatido < 30000) || Date.now() - ultAct > 900000) return;   // 15 min sin tocarlo: queda libre
+  latiendo = true;
+  try {
+    const quien = await tomarInforme(id); if(!quien || actualId !== id) return;
+    if(guardTmr) await guardarYa(); else subirPendientes();
+    tomado = null; await nuevoInforme();
+    alert(textoEnUso(quien) + '\n\nLo que usted escribió quedó guardado.'); abrirLista().catch(() => {});
+  } finally { latiendo = false; ultLatido = ultLatido || Date.now(); }
+}
+setInterval(() => { vigilar().catch(e => console.warn('en uso', e)); }, 2000);
+window.addEventListener('pagehide', () => {
+  if(!tomado || !pase) return;
+  try { fetch(NUBE.url + '/rest/v1/rpc/soltar_informe', {method: 'POST', keepalive: true, headers: {apikey: NUBE.clave, Authorization: 'Bearer ' + pase, 'Content-Type': 'application/json'}, body: JSON.stringify({p_informe: tomado, p_aparato: APARATO})}).catch(() => {}); } catch(e){}
+  tomado = null;
+});
 let vuelta = 0;
 setInterval(() => { vuelta++; if(!canalOk || vuelta % 4 === 0) traerPronto(0); }, 12000);        // respaldo si el aviso en vivo no llega
 window.addEventListener('online', () => traerPronto(1500));
@@ -3046,12 +3219,22 @@ async function abrirUsuarios(){
       <div class="ucod"><span>Código: ${conCodigo.has(u.id) ? 'ya tiene ✓' : 'sin código'}</span><button type="button" class="mini" data-ucod>${conCodigo.has(u.id) ? 'Dar uno nuevo' : 'Dar código'}</button></div>
       <button type="button" class="add" data-uguardar>Guardar</button>
       <small class="hint">${u.correo ? `<button type="button" class="link" data-uclave>Olvidó su contraseña</button><br>` : ''}${esc(u.correo || '')}${u.es_admin ? ' · administrador' : ''} · Verá: <b data-uver>${esc(saludo(u))}</b></small>
+      ${hayFirmas ? `<label class="chk firm"><input type="checkbox" data-ufirma${u.id === firmante ? ' checked' : ''}> ✍️ Firma los informes (solo una persona)</label>` : ''}
       ${u.id === yo.id ? '' : `<label class="chk"><input type="checkbox" data-uk="activo"${u.activo === false ? '' : ' checked'}> Puede entrar</label>`}
     </div>`).join('');
 }
 $('#uLista').addEventListener('input', e => {
   const c = e.target.closest('.usu'), v = k => c.querySelector(`[data-uk="${k}"]`).value;
   c.querySelector('[data-uver]').textContent = saludo({nombre: v('nombre'), tratamiento: v('tratamiento')});
+});
+$('#uLista').addEventListener('change', async e => {
+  if(!e.target.hasAttribute('data-ufirma')) return;
+  const id = e.target.closest('.usu').dataset.u, pone = e.target.checked, nom = perfiles[id] || 'esta persona';
+  if(!confirm(pone ? `¿${nom} será la única persona que saca informes con la firma y los sellos?` : `¿Quitarle la firma a ${nom}? Nadie podrá sacar informes firmados hasta que elija a otra persona.`)){ e.target.checked = !pone; return; }
+  const {error} = await sb.rpc('poner_firmante', {p_usuario: pone ? id : null});
+  if(error){ alert('No se pudo cambiar: ' + msgError(error)); e.target.checked = !pone; return; }
+  await traerFirma(); pintarFirma(); actualizar();
+  document.querySelectorAll('#uLista [data-ufirma]').forEach(x => { x.checked = x.closest('.usu').dataset.u === firmante; });
 });
 $('#uLista').addEventListener('click', async e => {
   const c = e.target.closest('.usu'); if(!c) return;
@@ -3151,6 +3334,7 @@ async function salir(){
   const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
   if(pend && !confirm('Hay cambios que todavía no se han subido a la nube. Si cierras sesión se suben la próxima vez que entres en este dispositivo.\n\n¿Cerrar sesión de todos modos?')) return;
   sessionStorage.removeItem('entro');
+  if(tomado) try { await sb.rpc('soltar_informe', {p_informe: tomado, p_aparato: APARATO}); } catch(e){}
   await sb.auth.signOut();
   yo = null; location.reload();
 }
@@ -3191,7 +3375,7 @@ async function entrar(user, reciente){
   if(!Object.keys(config).length) config = (await DB.get('varios', 'config')) || {};
   if(Object.keys(config).length) cfgLista = true;
   zonas = config.zonas || []; logo = config.logo || null;
-  VALUADOR = (await DB.get('varios', 'valuador')) || {};
+  await traerFirma();
   pintarCfg();
   if(!logo){ logo = await logoPorDefecto(); }
   document.body.classList.toggle('es-admin', !!yo.es_admin);
@@ -3199,9 +3383,9 @@ async function entrar(user, reciente){
   pintarLogo(); pintarZonas();
   subirPendientes();
   const ultimo = await DB.get('varios', 'ultimo');
-  let ok = false;
-  if(ultimo){ try { await abrirInforme(ultimo); ok = true; } catch(e){ console.warn(e); } }
-  if(!ok){ await nuevoInforme(); abrirLista(); }
+  let ok = false, ocupado = '';
+  if(ultimo){ try { await abrirInforme(ultimo); ok = true; } catch(e){ console.warn(e); if(e.enUso) ocupado = e.message; } }
+  if(!ok){ await nuevoInforme(); abrirLista(); if(ocupado) setTimeout(() => alert(ocupado), 300); }
 }
 
 /* ---------- inicio ---------- */
@@ -3214,7 +3398,7 @@ async function entrar(user, reciente){
   if(!session){ mostrarAcceso('login', ERROR_ENLACE ? msgEnlace(ERROR_ENLACE) : ''); return; }
   await entrar(session.user);
 })();
-sb.auth.onAuthStateChange(ev => { if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); });
+sb.auth.onAuthStateChange((ev, s) => { pase = s ? s.access_token : ''; if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); });
 
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
