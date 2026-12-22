@@ -1,9 +1,10 @@
 // Permite abrir la app sin internet. Cambia VERSION al publicar cambios.
-const VERSION = 'avaluos-v7';
+const VERSION = 'avaluos-v8';
 const BASE = [
   './', 'index.html', 'config.js', 'logo.png', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js'
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js',
+  'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'
 ];
 
 self.addEventListener('install', e => {
