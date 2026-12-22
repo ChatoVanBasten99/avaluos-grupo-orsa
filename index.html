@@ -158,6 +158,10 @@ body:not(.es-admin) #zonas .mini{display:none}
 .saludo{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#1c1c1e;color:#fff;border-left:4px solid var(--brand);border-radius:8px;padding:12px 20px;font-size:17px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw}
 .saludo[hidden]{display:none}
 .usu{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.ucod{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.ncod{font-size:44px;font-weight:700;letter-spacing:4px;text-align:center;margin:14px 0;font-variant-numeric:tabular-nums;white-space:nowrap;user-select:all}
+.naviso{background:#fff4d6;color:#5a4300;border-radius:6px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+#codNuevo{z-index:9999}
 .usu label{margin:0}.usu small{grid-column:1/3}.usu .chk{grid-column:3/5}.usu.inact{opacity:.6}
 @media (max-width:600px){.usu{grid-template-columns:1fr 1fr}.usu label:first-child,.usu small,.usu .chk,.usu .add{grid-column:1/-1}}
 .fsec .dron{flex:1 1 100%}.dron img{display:block;width:100%;max-width:520px;border-radius:8px;margin-bottom:6px}
@@ -298,6 +302,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
       <button type="button" id="bUsuarios" class="solo-admin">Usuarios</button>
       <button type="button" id="bEjemplo">Cargar ejemplo</button>
       <label>Importar informe (.json)<input type="file" id="fAbrir" accept=".json,application/json" hidden></label>
+      <button type="button" id="bMiCodigo">Darme un código nuevo</button>
+      <button type="button" id="bMiClave">Cambiar mi contraseña</button>
       <button type="button" id="bSalir">Cerrar sesión</button>
     </div>
   </details>
@@ -369,10 +375,19 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   </div>
 </div>
 
+<div id="codNuevo" class="overlay acceso" role="dialog" aria-modal="true" aria-labelledby="nTitulo" hidden>
+  <div class="modal chico">
+    <h2 id="nTitulo"></h2>
+    <p class="ncod" id="nCod"></p>
+    <p class="naviso">⚠️ <b>Este código se muestra una sola vez.</b> Anótelo o cópielo ahora: después nadie podrá verlo, ni el administrador. Si se pierde, hay que dar uno nuevo.</p>
+    <button type="button" class="mini" id="nCopiar">Copiar</button>
+    <button type="button" class="add" id="nListo">Ya lo anoté</button>
+  </div>
+</div>
 <div id="panelUsuarios" class="overlay" hidden>
   <div class="modal">
     <div class="mhead"><h2>Usuarios</h2><button type="button" class="mini" id="uCerrar">Cerrar</button></div>
-    <p class="hint">Para agregar a alguien: <a id="uInvitar" target="_blank" rel="noopener">abra Supabase</a> → <b>Add user → Send invitation</b> y escriba su correo. Después aparece aquí, y usted le pone el nombre, el tratamiento y su código.</p>
+    <p class="hint">Para agregar a alguien: <a id="uInvitar" target="_blank" rel="noopener">abra Supabase</a> → <b>Add user → Send invitation</b> y escriba su correo. Después aparece aquí: póngale el nombre y el tratamiento y pulse <b>Dar código</b>. El sistema se lo muestra una sola vez para que usted se lo entregue.</p>
     <div id="uLista"></div>
   </div>
 </div>
@@ -395,6 +410,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
       <label>Contraseña nueva (mínimo 8 caracteres)<input type="password" id="cClave1" autocomplete="new-password" minlength="8" required></label>
       <label>Repite la contraseña<input type="password" id="cClave2" autocomplete="new-password" minlength="8" required></label>
       <button class="add" type="submit">Guardar y entrar</button>
+      <button type="button" class="link" id="cCancelar" hidden>Cancelar</button>
     </form>
     <form id="fCodigo" autocomplete="off" hidden>
       <p class="ksal" id="kSaludo"></p>
@@ -766,7 +782,7 @@ const enLinea = () => navigator.onLine;
 function msgError(e){
   const m = (e && (e.message || e.error_description)) || String(e);
   if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'No hay conexión a internet.';
-  if(/rate limit/i.test(m)) return 'Se enviaron demasiados correos. Espera una hora o pide al administrador que te ponga la contraseña.';
+  if(/rate limit/i.test(m)) return 'Se enviaron demasiados correos. Espere una hora e inténtelo de nuevo.';
   if(/not confirmed/i.test(m)) return 'Tu correo no está confirmado. Pide al administrador que lo confirme.';
   if(/should be different/i.test(m)) return 'La contraseña nueva debe ser distinta de la anterior.';
   if(/weak|at least/i.test(m)) return 'La contraseña es muy débil; usa al menos 8 caracteres con letras y números.';
@@ -2937,15 +2953,40 @@ async function probarCodigo(cod){
   }
   return probarLocal(cod);
 }
-let resCod = null, creando = false, primero = '', probando = false;
-function pantallaCodigo(crear, reciente){
-  creando = crear; primero = '';
+let resCod = null, probando = false;
+function pantallaCodigo(reciente){
   mostrarAcceso('codigo');
   $('#kSaludo').textContent = saludo(yo);
-  $('#kTexto').textContent = crear ? 'Elija su código de 6 dígitos' : 'Escriba su código de 6 dígitos';
-  $('#kOlvido').textContent = crear ? 'Dejarlo para después' : (reciente ? 'Crear un código nuevo' : '¿Olvidó su código?');
-  $('#kOlvido').dataset.modo = crear ? 'luego' : (reciente ? 'nuevo' : 'olvido');
+  $('#kTexto').textContent = 'Escriba su código de 6 dígitos';
+  $('#kOlvido').textContent = reciente ? 'No tengo mi código: darme uno nuevo' : '¿Olvidó su código?';
+  $('#kOlvido').dataset.modo = reciente ? 'nuevo' : 'olvido';
   $('#kCod').value = '';
+}
+function generarCodigo(){   // al azar y parejo entre 000000 y 999999
+  const a = new Uint32Array(1); do crypto.getRandomValues(a); while(a[0] >= 4294000000);
+  return String(a[0] % 1000000).padStart(6, '0');
+}
+// enseña el código una sola vez; no se cierra hasta que la persona dice que ya lo anotó
+function mostrarCodigo(titulo, cod){
+  $('#nTitulo').textContent = titulo; $('#nCod').textContent = cod.slice(0, 3) + ' ' + cod.slice(3);
+  $('#nCopiar').textContent = 'Copiar'; $('#codNuevo').hidden = false;
+  return new Promise(r => {
+    $('#nCopiar').onclick = async () => { try { await navigator.clipboard.writeText(cod); $('#nCopiar').textContent = 'Copiado ✓'; } catch(e){ $('#nCopiar').textContent = 'Anótelo a mano'; } };
+    $('#nListo').onclick = () => { $('#codNuevo').hidden = true; $('#nCod').textContent = ''; $('#nCopiar').onclick = $('#nListo').onclick = null; r(); };
+  });
+}
+async function ponerCodigo(cod, id){
+  const {error} = await sb.rpc('poner_codigo', id && id !== yo.id ? {p_codigo: cod, p_usuario: id} : {p_codigo: cod});
+  if(error) throw error;
+  if(!id || id === yo.id) await recordarCod(cod);
+}
+async function darCodigo(){      // primera entrada, o entró con su contraseña porque lo olvidó
+  mostrarAcceso('nada');
+  const cod = generarCodigo();
+  await mostrarCodigo(saludo(yo) + ', este es su código', cod);
+  try { await ponerCodigo(cod); }
+  catch(e){ alert('No se pudo guardar su código, así que ese no sirve: ' + msgError(e) + '\n\nLa próxima vez que entre se le dará otro.'); }
+  codigoListo();
 }
 function codigoListo(){
   sessionStorage.setItem('entro', yo.id);
@@ -2959,35 +3000,25 @@ async function pedirCodigo(reciente){
     try { const {data, error} = await sb.rpc('tengo_codigo'); if(!error) tiene = data; else if(!tiene) return; }
     catch(e){ if(!tiene) return; }
   } else if(!tiene) return;
-  await new Promise(r => { resCod = r; pantallaCodigo(!tiene, reciente); });
+  await new Promise(r => { resCod = r; if(tiene) pantallaCodigo(reciente); else darCodigo(); });
 }
 $('#kCod').addEventListener('input', async e => {
   const el = e.target; el.value = el.value.replace(/\D/g, '').slice(0, 6);
   if(el.value.length < 6 || probando) return;
   const cod = el.value; probando = true; el.disabled = true; avisoAcceso('Revisando…', true);
   try {
-    if(creando){
-      if(!primero){ primero = cod; $('#kTexto').textContent = 'Repita el código'; avisoAcceso('', true); }
-      else if(primero !== cod){ primero = ''; $('#kTexto').textContent = 'Elija su código de 6 dígitos'; avisoAcceso('No coinciden. Pruebe de nuevo.'); }
-      else {
-        const {error} = await sb.rpc('poner_codigo', {p_codigo: cod}); if(error) throw error;
-        await recordarCod(cod); codigoListo(); return;
-      }
-    } else {
-      const r = await probarCodigo(cod);
-      if(r === 'ok'){ codigoListo(); return; }
-      if(r === 'sin_codigo'){ pantallaCodigo(true); return; }
-      avisoAcceso(r === 'bloqueado' ? 'Demasiados intentos. Espere 5 minutos.' : (r === 'red' ? 'Se necesita internet para revisar el código.' : 'Código incorrecto.'));
-    }
-  } catch(err){ primero = ''; if(creando) $('#kTexto').textContent = 'Elija su código de 6 dígitos'; avisoAcceso(msgError(err)); }
+    const r = await probarCodigo(cod);
+    if(r === 'ok'){ codigoListo(); return; }
+    if(r === 'sin_codigo'){ darCodigo(); return; }
+    avisoAcceso(r === 'bloqueado' ? 'Demasiados intentos. Espere 5 minutos.' : (r === 'red' ? 'Se necesita internet para revisar el código.' : 'Código incorrecto.'));
+  } catch(err){ avisoAcceso(msgError(err)); }
   finally { probando = false; el.disabled = false; el.value = ''; if(!$('#acceso').hidden) el.focus(); }
 });
 $('#fCodigo').addEventListener('submit', e => e.preventDefault());
 $('#kOlvido').addEventListener('click', e => {
   const m = e.target.dataset.modo;
-  if(m === 'luego') codigoListo();
-  else if(m === 'nuevo') pantallaCodigo(true);
-  else if(confirm('Para crear otro código hay que entrar con su correo y contraseña.\n\nEl administrador también puede ponerle uno nuevo desde «Usuarios».\n\n¿Salir y entrar con correo?')) salir();
+  if(m === 'nuevo') darCodigo();
+  else if(confirm('Hay dos formas de recuperar el acceso:\n\n1. Pedirle al administrador un código nuevo (menú «Usuarios»).\n2. Entrar con su correo y contraseña; el sistema le da otro código.\n\n¿Salir y entrar con correo y contraseña?')) salir();
 });
 $('#kOtro').addEventListener('click', () => salir());
 let ocultoDesde = 0;               // si la app queda 15 minutos sin usarse en segundo plano, vuelve a pedir el código
@@ -3012,32 +3043,50 @@ async function abrirUsuarios(){
     + usuarios.map(u => `<div class="usu${u.activo === false ? ' inact' : ''}" data-u="${esc(u.id)}">
       <label>Nombre completo<input data-uk="nombre" value="${esc(u.nombre || '')}"></label>
       <label>Tratamiento<select data-uk="tratamiento">${TRATOS.map(t => `<option value="${t}"${t === (u.tratamiento || '') ? ' selected' : ''}>${t || '(ninguno)'}</option>`).join('')}</select></label>
-      <label>Código (${conCodigo.has(u.id) ? 'ya tiene ✓' : 'sin código'})<input data-uk="codigo" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="${conCodigo.has(u.id) ? 'cambiarlo' : '6 dígitos'}"></label>
+      <div class="ucod"><span>Código: ${conCodigo.has(u.id) ? 'ya tiene ✓' : 'sin código'}</span><button type="button" class="mini" data-ucod>${conCodigo.has(u.id) ? 'Dar uno nuevo' : 'Dar código'}</button></div>
       <button type="button" class="add" data-uguardar>Guardar</button>
-      <small class="hint">${esc(u.correo || '')}${u.es_admin ? ' · administrador' : ''} · Verá: <b data-uver>${esc(saludo(u))}</b></small>
+      <small class="hint">${u.correo ? `<button type="button" class="link" data-uclave>Olvidó su contraseña</button><br>` : ''}${esc(u.correo || '')}${u.es_admin ? ' · administrador' : ''} · Verá: <b data-uver>${esc(saludo(u))}</b></small>
       ${u.id === yo.id ? '' : `<label class="chk"><input type="checkbox" data-uk="activo"${u.activo === false ? '' : ' checked'}> Puede entrar</label>`}
     </div>`).join('');
 }
 $('#uLista').addEventListener('input', e => {
   const c = e.target.closest('.usu'), v = k => c.querySelector(`[data-uk="${k}"]`).value;
-  if(e.target.dataset.uk === 'codigo') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
   c.querySelector('[data-uver]').textContent = saludo({nombre: v('nombre'), tratamiento: v('tratamiento')});
 });
 $('#uLista').addEventListener('click', async e => {
+  const c = e.target.closest('.usu'); if(!c) return;
+  const id = c.dataset.u, el = k => c.querySelector(`[data-uk="${k}"]`), quien = el('nombre').value.trim() || 'esta persona';
+  if(e.target.hasAttribute('data-ucod')){
+    if(conCodigo.has(id) && !confirm(`¿Dar un código nuevo a ${quien}?\n\nEl que tiene ahora dejará de servir.`)) return;
+    e.target.disabled = true;
+    try {
+      const cod = generarCodigo(); await ponerCodigo(cod, id);
+      await mostrarCodigo('Código de ' + quien, cod);
+      conCodigo.add(id); e.target.previousElementSibling.textContent = 'Código: ya tiene ✓'; e.target.textContent = 'Dar uno nuevo';
+    } catch(err){ alert('No se pudo dar el código: ' + msgError(err)); }
+    finally { e.target.disabled = false; }
+    return;
+  }
+  if(e.target.hasAttribute('data-uclave')){
+    const u = usuarios.find(x => x.id === id);
+    if(!confirm(`Se enviará un correo a ${u.correo} con un enlace para crear una contraseña nueva.\n\n¿Enviarlo?`)) return;
+    e.target.disabled = true;
+    const {error} = await sb.auth.resetPasswordForEmail(u.correo, {redirectTo: location.origin + location.pathname});
+    e.target.disabled = false;
+    alert(error ? 'No se pudo enviar: ' + msgError(error) : 'Correo enviado. Que use el enlace pronto porque vence; si no lo ve, que revise el correo no deseado.');
+    return;
+  }
   if(!e.target.hasAttribute('data-uguardar')) return;
-  const c = e.target.closest('.usu'), id = c.dataset.u, el = k => c.querySelector(`[data-uk="${k}"]`), cod = el('codigo').value;
   if(!el('nombre').value.trim()){ alert('Escriba el nombre.'); return; }
-  if(cod && cod.length !== 6){ alert('El código debe tener 6 dígitos.'); return; }
   e.target.disabled = true;
   try {
     const cambios = {nombre: el('nombre').value.trim(), tratamiento: el('tratamiento').value};
     if(el('activo')) cambios.activo = el('activo').checked;
     const r = await sb.from('perfiles').update(cambios).eq('id', id); if(r.error) throw r.error;
-    if(cod){ const k = await sb.rpc('poner_codigo', {p_codigo: cod, p_usuario: id}); if(k.error) throw k.error; if(id === yo.id) await recordarCod(cod); }
     perfiles[id] = cambios.nombre; DB.set('varios', 'perfiles', perfiles);
     if(id === yo.id){ Object.assign(yo, cambios); DB.set('varios', 'yo', yo); pintarUsuario(); }
     await abrirUsuarios();
-    alert(`Guardado. Verá: «${saludo(cambios)}»` + (cod ? `\n\nDele su código: ${cod}` : ''));
+    alert(`Guardado. Verá: «${saludo(cambios)}»`);
   } catch(err){ alert('No se pudo guardar: ' + msgError(err)); }
   finally { e.target.disabled = false; }
 });
@@ -3087,6 +3136,11 @@ $('#fClave').addEventListener('submit', async e => {
     if(nombre) await sb.from('perfiles').update({nombre}).eq('id', data.user.id);
     $('#cClave1').value = $('#cClave2').value = '';
     history.replaceState(null, '', location.pathname);
+    if(cambiandoClave){
+      cambiandoClave = false; $('#cCancelar').hidden = true; $('#acceso').hidden = true;
+      if(nombre){ yo.nombre = nombre; perfiles[yo.id] = nombre; DB.set('varios', 'yo', yo); pintarUsuario(); }
+      alert('Contraseña cambiada.'); return;
+    }
     await entrar(data.user, true);
   } catch(err){ avisoAcceso(msgError(err)); }
   finally { btn.disabled = false; }
@@ -3101,6 +3155,18 @@ async function salir(){
   yo = null; location.reload();
 }
 $('#bSalir').addEventListener('click', salir);
+let cambiandoClave = false;
+$('#bMiClave').addEventListener('click', () => {
+  $('#menu').open = false; if(!enLinea()){ alert('Para cambiar la contraseña se necesita internet.'); return; }
+  cambiandoClave = true; mostrarAcceso('clave'); $('#cCancelar').hidden = false; $('#cNombre').value = yo.nombre || '';
+});
+$('#cCancelar').addEventListener('click', () => { cambiandoClave = false; $('#cCancelar').hidden = true; $('#cClave1').value = $('#cClave2').value = ''; $('#acceso').hidden = true; });
+$('#bMiCodigo').addEventListener('click', async () => {
+  $('#menu').open = false; if(!enLinea()){ alert('Para cambiar el código se necesita internet.'); return; }
+  if(!confirm('¿Darle un código nuevo? El que tiene ahora dejará de servir.')) return;
+  try { const cod = generarCodigo(); await ponerCodigo(cod); await mostrarCodigo('Su código nuevo', cod); }
+  catch(e){ alert('No se pudo cambiar el código: ' + msgError(e)); }
+});
 
 async function entrar(user, reciente){
   $('#acceso').hidden = true;
