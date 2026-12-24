@@ -153,7 +153,6 @@ body:not(.es-admin) #zonas .mini{display:none}
   .marcaAgua{display:flex;position:fixed;inset:0;z-index:-1;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .marcaAgua img{width:72%;height:auto}
 }
-.regcaja{border:1px solid var(--line);border-radius:8px;padding:10px}.regcaja .hint{margin:4px 0 8px}
 /* colindancias: escritura y encontrada lado a lado */
 .rum{display:grid;grid-template-columns:92px 96px 1fr;gap:4px 6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
 .rum label{margin:0}.rum label span{display:none}.rum .dif{grid-column:2/-1;font-size:12px}.rum .dif:empty{display:none}
@@ -462,7 +461,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label class="solo-avaluo">Fecha del informe<input type="date" data-k="fechaInf"></label>
   <label>Solicitante<input data-k="solicitante"></label>
   <label class="solo-avaluo">Tipo de bien inmueble<input data-k="tipoBien" list="lTipoBien" placeholder="Residencial, Comercial…"></label>
-  <label>Institución financiera<input data-k="institucion" list="lInst"></label>
+  <label>Institución financiera<input data-k="institucion" list="lInst" placeholder="Se llena sola si el cliente es un banco"></label>
   <label>Ubicación: barrio o colonia<input data-k="direccion" placeholder="Barrio San Isidro"></label>
   <label>Municipio<input data-k="municipio"></label>
   <label class="solo-avance">Departamento<input data-k="departamento" list="lDepto"></label>
@@ -511,11 +510,6 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>Fecha de inscripción<input type="date" data-k="fechaInscr"></label>
   <label>Asiento N°<input data-k="asiento"></label>
   <label class="full">Clave catastral (opcional)<input data-k="catastral"></label>
-  <div class="full regcaja">
-    <b>Consultar en el Instituto de la Propiedad</b>
-    <p class="hint">Escriba arriba la matrícula o la clave catastral y pulse el botón: se copia el número y se abre el portal oficial (SINAP) para pegarlo allí y ver a nombre de quién está.</p>
-    <button type="button" class="fb" data-sinap="matricula">🔎 Buscar por matrícula</button> <button type="button" class="fb" data-sinap="catastral">🔎 Buscar por clave catastral</button>
-  </div>
 </div></details>
 
 <details open class="solo-avaluo"><summary>6. Dimensiones y colindancias según escritura pública</summary><div class="body grid">
@@ -987,6 +981,7 @@ function leer(){
   return d;
 }
 function escribir(d){
+  cliAntes = String(d.cliente || '').trim();
   form.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k, val = VAL.includes(k) ? (config[k] || '') : (d[k] != null ? d[k] : (DEFAULTS[k] != null ? DEFAULTS[k] : (config[k] || '')));
     if(el.type === 'checkbox') el.checked = !!val; else el.value = val;
@@ -1603,14 +1598,16 @@ $('#bAddMejora').addEventListener('click', () => {
   mejoras.push(m); pintarMejoras(); actualizar();
   const c = document.querySelectorAll('#mejoras .mej'); c[c.length - 1].querySelector('input').focus();
 });
-/* ---------- consulta en el portal del Instituto de la Propiedad (no ofrece conexión directa) ---------- */
-form.addEventListener('click', e => {
-  const k = e.target.dataset.sinap; if(!k) return;
-  const n = leer()[k], que = k === 'matricula' ? 'la matrícula' : 'la clave catastral';
-  if(!n){ alert('Escriba primero ' + que + '.'); return; }
-  if(navigator.clipboard) navigator.clipboard.writeText(n).then(() => avisoCorto(`Se copió ${que} ${n}. Péguela en el portal.`), () => {});
-  window.open('https://www.sinap.hn/', '_blank', 'noopener');
-});
+/* ---------- si el cliente es un banco, la institución financiera se llena sola (se puede cambiar) ---------- */
+let cliAntes = '';      // último nombre del cliente: sirve para saber si la institución venía copiada
+form.addEventListener('input', e => {
+  const k = e.target.dataset.k; if(k !== 'cliente' && k !== 'tipoCliente') return;
+  const cam = n => form.querySelector(`[data-k="${n}"]`), ins = cam('institucion'), cli = cam('cliente').value.trim(), hay = ins.value.trim();
+  const banco = cam('tipoCliente').value !== 'particular' && !diceParticular(cli), copiada = !!hay && hay === cliAntes;
+  const nuevo = banco ? (!hay || copiada || diceParticular(hay) ? cli : hay) : (copiada ? '' : hay);
+  cliAntes = cli;
+  if(nuevo !== hay){ ins.value = nuevo; ins.dispatchEvent(new Event('input', {bubbles: true})); }
+}, true);
 /* ---------- ubicación con el GPS del teléfono ---------- */
 const dms = (x, pos, neg) => { const s = x < 0 ? neg : pos; x = Math.abs(x); const g = Math.floor(x), mf = (x - g) * 60, m = Math.floor(mf), sg = ((mf - m) * 60).toFixed(1); return `${g}°${String(m).padStart(2, '0')}'${sg.padStart(4, '0')}"${s}`; };
 $('#bGps').addEventListener('click', () => {
