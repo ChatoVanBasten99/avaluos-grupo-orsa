@@ -39,6 +39,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #f7b49c;border-color:v
 .checks{display:flex;flex-wrap:wrap;gap:6px 14px}
 .checks label{display:flex;gap:5px;align-items:center;color:var(--ink);font-size:13px}
 .checks input{width:auto;margin:0}
+.srvs{border:1px solid var(--line);border-radius:6px;overflow:hidden}.srv,.srvt{display:grid;grid-template-columns:1fr 72px 72px;align-items:stretch;border-top:1px solid var(--line)}.srvt{border-top:0;background:var(--soft);font-weight:700;text-align:center}.srvt>*{padding:7px 10px}.srvt span{text-align:left}.srv span{padding:10px}.srvt b,.srv label{border-left:1px solid var(--line)}
+.srv label{display:flex;align-items:center;justify-content:center;margin:0;cursor:pointer}.srv label:hover{background:var(--soft)}.srv input{appearance:none;-webkit-appearance:none;border:0;background:none;width:100%;height:100%;min-height:38px;margin:0;padding:0;cursor:pointer;display:grid;place-items:center}.srv input:checked::before{content:'X';font-weight:700;font-size:20px;color:var(--accent)}
+.prov select+input{margin-top:6px}.srvs .prov,.srvs #cajaCis{margin:0!important;padding:0 10px 10px}
+
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .calc{background:var(--soft);border-radius:5px;padding:6px 8px;font-size:13px;margin-top:6px}
 .room{border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;background:#faf8f6}
@@ -94,7 +98,7 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
 .foto input{margin-top:6px;font-size:12px}
 .fest{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.9);border-radius:10px;padding:0 6px;font-size:12px}
 .facc{display:flex;gap:4px;margin-top:6px}
-.facc .mini{flex:1;padding:4px}
+.facc .mini{flex:1;padding:4px}.facc .esport{background:var(--accent);border-color:var(--accent);color:#fff}
 .paper table.fotos img{max-width:100%;height:auto}
 /* acceso */
 .overlay.acceso{align-items:center;background:radial-gradient(circle at 80% 10%,rgba(240,90,40,.35),transparent 45%),linear-gradient(160deg,#2b2b2e,#111113)}
@@ -144,6 +148,22 @@ body:not(.es-admin) #zonas .mini{display:none}
 /* quién más está en el informe */
 .presencia{flex:1 1 100%;background:#fff4d6;border-radius:6px;color:#5a4300;padding:6px 12px;font-size:14px;text-align:center}
 .presencia[hidden]{display:none}
+/* tablas de valuación y depreciación */
+.ttab{margin:14px 0 6px;font-size:14px;color:var(--accent)}.ttab small{color:var(--muted);font-weight:400}
+.tdes{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.tcal{border-collapse:collapse;width:100%;font-size:12px}.tcal th{background:var(--soft);font-weight:600;padding:5px 4px;text-align:center;font-size:11px}.tcal td{border-top:1px solid var(--line);padding:3px 4px;text-align:center}
+.tcal input,.tcal select{margin:0;padding:5px 4px;font-size:12px;text-align:center;min-width:52px}.tcal .auto{white-space:nowrap;background:#faf8f6}.tcal .anc{min-width:130px}.tval .anc input{text-align:left}
+.tdep{min-width:860px}.tdep select{min-width:104px}.tdep .anc{position:sticky;left:0;text-align:left;white-space:normal;background:#faf8f6;z-index:1}.tdep .anc small{display:block;color:var(--muted)}
+.tcal tfoot td{font-weight:700;background:var(--soft);white-space:nowrap}.tcal .link{font-size:11px}
+@media (max-width:600px){
+  .tdes{border:0;overflow:visible}.tcal,.tcal tbody,.tcal tfoot{display:block;min-width:0}.tcal thead{display:none}
+  .tcal tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:8px;background:#faf8f6}
+  .tcal tbody td{display:block;border:0;padding:0;text-align:left;background:none!important}.tcal tbody td::before{content:attr(data-t);display:block;font-size:11px;color:var(--muted)}
+  .tcal tbody .anc{grid-column:1/-1;position:static;font-weight:600}.tcal input,.tcal select{font-size:16px;text-align:left;padding:7px 8px}.tcal .qui::before{content:''}.tcal .qui{grid-column:1/-1;text-align:right}
+  .tcal tfoot tr{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px;background:var(--soft);border-radius:6px}.tcal tfoot td{border:0;padding:0}.tcal tfoot td:empty{display:none}
+}
+/* visor de PDF */
+.vhojas{flex:1;min-height:0;overflow:auto;background:#6b6b6b;border-radius:8px}.vhojas iframe{width:100%;height:100%;border:0;display:block}.vhojas canvas{display:block;width:calc(100% - 12px);max-width:900px;margin:6px auto;background:#fff}
 /* marca de agua */
 .marcaAgua{display:none}
 .paper{background-repeat:repeat-y;background-position:center 40px;background-size:68% auto}
@@ -276,8 +296,10 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 .rep table.av td.firma{text-align:center;padding:10px 5px 0}
 .rep table.av td.esp{padding-top:14px}
 .rep table.av td.txt{text-align:justify;line-height:1.35}
-.rep table.tfotos td{border:none;text-align:center;vertical-align:top;padding:8px 4px;font-size:9pt}
+.rep table.tfotos td{border:none;text-align:center;vertical-align:middle;padding:8px 4px;font-size:9pt}
 .rep table.tfotos img{max-width:100%;height:auto}
+/* toda la información de los cuadros va centrada */
+.rep table:not(.av) td,.rep table:not(.av) td.et,.rep table:not(.av) td.n,.rep table:not(.av) td.j,.rep table.avb td,.rep table.avb td.n{text-align:center}
 @media print{
   .rep{line-height:1.18}
   .rep .salto{border:none;margin:0;break-before:page;page-break-before:always}
@@ -301,8 +323,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <span id="estado" class="estado"></span>
   <button type="button" id="bLista" class="sec">Informes</button>
   <button type="button" id="bNuevo" class="sec">Nuevo</button>
-  <button type="button" id="bWord">Word</button>
-  <button type="button" id="bPdf">PDF</button>
+  <button type="button" id="bPdf">Ver PDF</button>
+  <button type="button" id="bDescargar">⬇ Descargar</button>
   <details class="menu" id="menu"><summary title="Más opciones">⋯</summary>
     <div class="mlist">
       <span class="muser" id="usuario"></span>
@@ -363,12 +385,30 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <div class="barraM">
       <button type="button" class="fb" id="eDeshacer">↩ Deshacer</button>
       <button type="button" class="fb" id="eBorrar">Borrar líneas</button>
+      <button type="button" class="fb" id="eGlobo">💬 Agregar globo</button>
+      <label id="eTxtCaja" hidden>Texto del globo<input id="eTexto" maxlength="60" placeholder="Terreno"></label>
       <label>Color<select id="eColor"><option value="#ffe600">Amarillo</option><option value="#ff2a1a">Rojo</option><option value="#ffffff">Blanco</option><option value="#f05a28">Naranja</option><option value="#00e5ff">Celeste</option></select></label>
       <label>Grosor<select id="eGrosor"><option value="1">Fino</option><option value="1.6">Normal</option><option value="2.6">Grueso</option></select></label>
       <label><input type="checkbox" id="eRelleno"> Sombrear</label>
       <button type="button" class="add" id="eGuardar">Guardar</button>
     </div>
-    <p class="hint" style="margin:6px 0 0">Toque cada esquina del terreno en orden. Arrastre un punto para moverlo; toque sobre una línea para agregar otro punto. Con dos dedos (o la rueda del ratón) acerca la foto.</p>
+    <p class="hint" style="margin:6px 0 0">Toque cada esquina del terreno en orden. Arrastre un punto para moverlo; toque sobre una línea para agregar otro punto. Con 💬 pone un globo de diálogo: arrastre el globo para moverlo y el punto naranja para señalar el terreno. Con dos dedos (o la rueda del ratón) acerca la foto.</p>
+  </div>
+</div>
+
+<div id="panelPdf" class="overlay lleno" hidden>
+  <div class="modal lleno">
+    <div class="mhead"><h2 id="vTit">PDF</h2><button type="button" class="add" id="vBajar" style="margin:0">⬇ Descargar</button><button type="button" class="mini" id="vCompartir">Compartir</button><button type="button" class="mini" id="vCerrar">Cerrar</button></div>
+    <div class="vhojas" id="vHojas"></div>
+  </div>
+</div>
+<div id="panelBajar" class="overlay" hidden>
+  <div class="modal chico">
+    <div class="mhead"><h2>Descargar el informe</h2><button type="button" class="mini" id="bCerrarB">Cerrar</button></div>
+    <div class="elige">
+      <button type="button" data-baja="pdf"><b>📄 PDF</b><small>Para enviar o imprimir</small></button>
+      <button type="button" data-baja="word"><b>📝 Word</b><small>Para seguir editando</small></button>
+    </div>
   </div>
 </div>
 
@@ -465,7 +505,6 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>Ubicación: barrio o colonia<input data-k="direccion" placeholder="Barrio San Isidro"></label>
   <label>Municipio<input data-k="municipio"></label>
   <label class="solo-avance">Departamento<input data-k="departamento" list="lDepto"></label>
-  <div class="full solo-avaluo"><span class="lbl">Foto de la fachada (sale grande en la portada)</span><div class="fsec grande" data-sec="fachada" data-txt="Foto de la fachada"></div></div>
 </div></details>
 
 <details open><summary>2. Datos del valuador</summary><div class="body grid">
@@ -474,6 +513,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>CNBS N°<input data-k="valCnbs" readonly tabindex="-1"></label>
   <label class="full">Resolución CNBS<input data-k="valResol" readonly tabindex="-1"></label>
   <p class="hint full">🔒 Datos fijos: todos los informes los autoriza y firma el mismo ingeniero. Solo él los cambia, desde su usuario.</p>
+  <label class="chk full" id="cajaFirma"><input type="checkbox" data-k="conFirma"> Firma digital</label>
   <p class="hint full" id="avisoFirma"></p>
 </div></details>
 
@@ -543,6 +583,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   </div>
   <label>Área según escritura<input type="number" step="any" min="0" data-k="areaTerreno"></label>
   <label>Unidad<select data-k="unidadTerreno"><option value="m2">m²</option><option value="v2">vr²</option></select></label>
+  <label class="full">Mostrar el área también en<select data-k="unidadGrande"><option value="mz">Manzanas</option><option value="ha">Hectáreas</option><option value="ambas">Hectáreas y manzanas</option></select></label>
   <div class="full calc" id="cTerreno">Ingrese el área según escritura.</div>
   <label>Ubicación del inmueble<input data-k="ubicManzana" list="lUbicMz" placeholder="Medianero, Esquinero…"></label>
   <label>Forma del terreno<input data-k="forma" list="lForma"></label>
@@ -620,7 +661,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 
 <details open class="solo-avaluo"><summary>10. Distribución de ambientes</summary><div class="body">
   <label>Distribución de la vivienda o inmueble<textarea data-k="distribTexto" style="min-height:80px" placeholder="sala de ventas con baño privado, tres vestidores, oficina…"></textarea></label>
-  <p class="hint">Si lo deja vacío, se redacta solo con los ambientes que agregue en la sección 20 (opcional).</p>
+  <p class="hint">Si lo deja vacío, se redacta solo con los ambientes que agregue en la sección 21 (opcional).</p>
 </div></details>
 
 <details open class="solo-avaluo"><summary>11. Materiales de construcción de las mejoras construidas</summary><div class="body grid">
@@ -653,17 +694,22 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 </div></details>
 
 <details open class="solo-avaluo"><summary>12. Servicios básicos en la zona</summary><div class="body">
-  <div class="checks">
-    <label><input type="checkbox" data-k="sAgua">Agua potable</label>
-    <label><input type="checkbox" data-k="sInternet">Internet / cable</label>
-    <label><input type="checkbox" data-k="sPavimentada">Calle pavimentada</label>
-    <label><input type="checkbox" data-k="sTel">Teléfono / celular</label>
-    <label><input type="checkbox" data-k="sFosa">Fosa séptica</label>
-    <label><input type="checkbox" data-k="sTerraceria">Calle de terracería</label>
-    <label><input type="checkbox" data-k="sLuz">Energía eléctrica</label>
-    <label><input type="checkbox" data-k="sAlcant">Alcantarillado</label>
-    <label><input type="checkbox" data-k="sCisterna">Cisterna</label>
-  </div>
+  <div class="srvs">
+    <div class="srvt"><span>Servicio</span><b>Sí</b><b>No</b></div>
+    <div class="srv"><span>Agua potable</span><label><input type="checkbox" data-k="sAgua" aria-label="Agua potable: Sí"></label><label><input type="checkbox" data-k="nAgua" aria-label="Agua potable: No"></label></div>
+    <div class="prov" data-prov="pAgua" data-si="sAgua"><select aria-label="Proveedor"><option value="">Elegir proveedor…</option><option>SANAA</option><option>Aguas de Danlí</option><option value="otro">Otro</option></select><input data-k="pAgua" placeholder="Escriba el proveedor"></div>
+    <div class="srv"><span>Energía eléctrica</span><label><input type="checkbox" data-k="sLuz" aria-label="Energía eléctrica: Sí"></label><label><input type="checkbox" data-k="nLuz" aria-label="Energía eléctrica: No"></label></div>
+    <div class="prov" data-prov="pLuz" data-si="sLuz"><select aria-label="Proveedor"><option value="">Elegir proveedor…</option><option>ENEE</option><option value="otro">Otro</option></select><input data-k="pLuz" placeholder="Escriba el proveedor"></div>
+    <div class="srv"><span>Teléfono / celular</span><label><input type="checkbox" data-k="sTel" aria-label="Teléfono / celular: Sí"></label><label><input type="checkbox" data-k="nTel" aria-label="Teléfono / celular: No"></label></div>
+    <div class="prov" data-prov="pTel" data-si="sTel"><select aria-label="Proveedor"><option value="">Elegir proveedor…</option><option>Tigo</option><option>Claro</option><option>Tigo y Claro</option><option value="otro">Otro</option></select><input data-k="pTel" placeholder="Escriba el proveedor"></div>
+    <div class="srv"><span>Internet / cable</span><label><input type="checkbox" data-k="sInternet" aria-label="Internet / cable: Sí"></label><label><input type="checkbox" data-k="nInternet" aria-label="Internet / cable: No"></label></div>
+    <div class="prov" data-prov="pInternet" data-si="sInternet"><select aria-label="Proveedor"><option value="">Elegir proveedor…</option><option>Tigo</option><option>Claro</option><option>Tigo y Claro</option><option value="otro">Otro</option></select><input data-k="pInternet" placeholder="Escriba el proveedor"></div>
+    <div class="srv"><span>Alcantarillado</span><label><input type="checkbox" data-k="sAlcant" aria-label="Alcantarillado: Sí"></label><label><input type="checkbox" data-k="nAlcant" aria-label="Alcantarillado: No"></label></div>
+    <div class="srv"><span>Fosa séptica / biodigestor</span><label><input type="checkbox" data-k="sFosa" aria-label="Fosa séptica o biodigestor: Sí"></label><label><input type="checkbox" data-k="nFosa" aria-label="Fosa séptica o biodigestor: No"></label></div>
+    <div class="prov" data-prov="pFosa" data-si="sFosa"><select aria-label="Tipo"><option value="">Elegir tipo…</option><option>Fosa séptica</option><option>Biodigestor</option><option>Fosa séptica y biodigestor</option><option value="otro">Otro</option></select><input data-k="pFosa" placeholder="Escriba el tipo"></div>
+    <div class="srv"><span>Calle pavimentada</span><label><input type="checkbox" data-k="sPavimentada" aria-label="Calle pavimentada: Sí"></label><label><input type="checkbox" data-k="nPavimentada" aria-label="Calle pavimentada: No"></label></div>
+    <div class="srv"><span>Calle de terracería</span><label><input type="checkbox" data-k="sTerraceria" aria-label="Calle de terracería: Sí"></label><label><input type="checkbox" data-k="nTerraceria" aria-label="Calle de terracería: No"></label></div>
+    <div class="srv"><span>Cisterna</span><label><input type="checkbox" data-k="sCisterna" aria-label="Cisterna: Sí"></label><label><input type="checkbox" data-k="nCisterna" aria-label="Cisterna: No"></label></div>
   <div class="grid" id="cajaCis" style="margin-top:8px">
     <span class="lbl full">Medidas de la cisterna</span>
     <label>Largo (m)<input type="number" step="any" min="0" data-k="cisL"></label>
@@ -672,6 +718,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <div class="full calc" id="cCis"></div>
     <div class="full"><button type="button" class="fb" data-amej="cisterna">+ Llevar a la valuación</button></div>
     <div class="full fsec" data-sec="cisterna"></div>
+  </div>
   </div>
   <label style="margin-top:8px">Otros servicios<input data-k="sOtros"></label>
 </div></details>
@@ -685,37 +732,43 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>Estado de grietas<input data-k="estGrietas"></label>
 </div></details>
 
-<details open class="solo-avaluo"><summary>14. Valuación del inmueble</summary><div class="body">
+<details open class="solo-avaluo"><summary>14. Tabla de precios por zona</summary><div class="body">
+  <div id="zonas"></div>
+  <button type="button" class="add solo-admin" id="bAddZona">+ Agregar zona</button>
+  <p class="hint">Tabla compartida por todo el equipo. Solo el administrador cambia los precios. El programa no trae precios de mercado.</p>
+</div></details>
+
+<details open class="solo-avaluo"><summary>15. Valuación del inmueble</summary><div class="body">
   <div class="grid">
     <span class="lbl full">Valor del terreno</span>
     <label>Zona del inmueble<select data-k="zona" id="selZona"></select></label>
     <label>Valor unitario del terreno (L/vr²)<input type="number" step="any" min="0" data-k="precioV2"></label>
     <div class="full calc" id="cPrecio">—</div>
     <span class="lbl full">Costo de reposición (edificación / mejoras)</span>
-    <label>Edad aproximada (años)<input type="number" min="0" step="1" data-k="edad"></label>
-    <label>Vida útil (años)<input type="number" min="1" step="1" data-k="vidaUtil"></label>
+    <label>Edad general (años)<input type="number" min="0" step="1" data-k="edad"></label>
+    <label>Vida útil general (años)<input type="number" min="1" step="1" data-k="vidaUtil"></label>
     <div class="full calc" id="cDep">—</div>
   </div>
   <div id="mejoras"></div>
   <button type="button" class="add" id="bAddMejora">+ Agregar mejora</button>
   <div class="calc" id="cTotal">—</div>
-  <p class="hint">Cada mejora se deprecia con el % general (edad, vida útil y condición) salvo que le escriba otro %. Precio depreciado = valor unitario × (1 − depreciación).</p>
+  <p class="hint">Las dos tablas están enlazadas: la descripción, la cantidad y el precio se escriben una sola vez. Si deja vacíos la edad, el estado o la vida útil de una mejora, se usan los generales. Se calcula con todos los decimales y se muestran dos.</p>
 </div></details>
 
-<details open class="solo-avaluo"><summary>15. Comentarios</summary><div class="body">
+<details open class="solo-avaluo"><summary>16. Comentarios</summary><div class="body">
   <label>Comentarios (uno por línea; se numeran solos)<textarea data-k="comentarios" style="min-height:110px"></textarea></label>
 </div></details>
 
-<details open class="solo-avaluo"><summary>16. Consideraciones del valuador</summary><div class="body">
+<details open class="solo-avaluo"><summary>17. Consideraciones del valuador</summary><div class="body">
   <label>Consideraciones (una por línea)<textarea data-k="consideraciones" style="min-height:110px"></textarea></label>
 </div></details>
 
-<details open class="solo-avaluo"><summary>17. Imágenes aéreas</summary><div class="body">
+<details open class="solo-avaluo"><summary>18. Imágenes aéreas</summary><div class="body">
   <div class="fsec grande" data-sec="aereas"></div>
   <p class="hint">Suba la foto del dron y toque cada esquina del terreno para delimitarlo con línea punteada. La foto original no se modifica: puede cambiar o quitar el trazo cuando quiera.</p>
 </div></details>
 
-<details open class="solo-avaluo"><summary>18. Calle de acceso</summary><div class="body">
+<details open class="solo-avaluo"><summary>19. Calle de acceso</summary><div class="body">
   <div class="fsec" data-sec="calle" data-txt="Foto de la calle"></div>
 </div></details>
 
@@ -749,25 +802,19 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <div class="fsec" id="fsecDes" data-sec="des:1" data-txt="Foto de la obra"></div>
 </div></details>
 
-<details open><summary><span class="solo-avaluo">19. Vistas generales del inmueble (todas las fotos)</span><span class="solo-avance">7. Todas las fotos</span> <span id="nFotos"></span></summary><div class="body">
+<details open><summary><span class="solo-avaluo">20. Vistas generales del inmueble (todas las fotos)</span><span class="solo-avance">7. Todas las fotos</span> <span id="nFotos"></span></summary><div class="body">
   <div class="fotobar">
     <label class="add">📷 Tomar foto<input type="file" id="fCamara" accept="image/*" capture="environment" hidden></label>
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. En el informe salen así: fachada en la portada; croquis, foto del dron y calle de acceso en sus propias páginas; el resto en «Vistas generales del inmueble». ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
-<details class="solo-avaluo"><summary>20. Ambientes con medidas (Opcional)</summary><div class="body">
+<details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
   <p class="hint">Puede dejarlo vacío. Si agrega ambientes con largo y ancho, sale un cuadro de áreas en la última hoja del informe.</p>
   <div id="rooms"></div>
   <button type="button" class="add" id="bAddRoom">+ Agregar ambiente</button>
-</div></details>
-
-<details class="solo-avaluo"><summary>Tabla de precios por zona</summary><div class="body">
-  <div id="zonas"></div>
-  <button type="button" class="add solo-admin" id="bAddZona">+ Agregar zona</button>
-  <p class="hint">Tabla compartida por todo el equipo. Solo el administrador cambia los precios. El programa no trae precios de mercado.</p>
 </div></details>
 
 </form>
@@ -831,8 +878,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 <script>
 (function(){
 'use strict';
-// 1 vara castellana = 0.8359 m  ->  1 vr² = 0.69873 m²
-const M2_POR_V2 = 0.8359 * 0.8359;
+// 1 m² = 1.43426 vr² (el factor del Excel de GRUPO ORSA)
+const M2_POR_V2 = 1 / 1.43426;
 const TIPOS = ['Sala','Comedor','Sala-comedor','Cocina','Dormitorio','Baño','Medio baño','Lavandería','Garaje','Estudio','Corredor','Balcón','Terraza','Bodega','Otro'];
 const PLURAL = {'Medio baño':'medios baños','Sala-comedor':'salas-comedor','Balcón':'balcones'};
 // Coeficiente de Heidecke por estado de conservación (%)
@@ -846,7 +893,7 @@ let rooms = [], zonas = [], mejoras = [];
 const VAL = ['valNombre', 'valColeg', 'valCnbs', 'valResol'];   // fijos: salen de «Empresa», no de cada informe
 
 const EMPRESA_DEF = 'Grupo ORSA';
-const DEFAULTS = {encabezado:'INFORME DE AVALÚO', unidadTerreno:'m2', unidadEnc:'m2', vidaUtil:'60', zonaUR:'Urbana', dominio:'Pleno', igualEsc:false, areaUsar:'menor', fisuras:'No', grietas:'No',
+const DEFAULTS = {encabezado:'INFORME DE AVALÚO', unidadTerreno:'m2', unidadEnc:'m2', unidadGrande:'mz', vidaUtil:'60', zonaUR:'Urbana', dominio:'Pleno', igualEsc:false, areaUsar:'menor', fisuras:'No', grietas:'No',
   entObs:'Los entornos cercanos mencionados se encuentran en un radio de 1 km (aprox. 5 minutos en vehículo).',
   consideraciones:'No se realizaron estudios de mecánica de suelos ni levantamientos topográficos independientes; las áreas, dimensiones y colindancias consideradas corresponden a la documentación proporcionada para efectos del presente avalúo.\n'
     + 'La documentación legal presentada no fue objeto de un análisis jurídico; cualquier situación relacionada con la titularidad, gravámenes, limitaciones al dominio o conflictos legales deberá ser verificada por un profesional del derecho.\n'
@@ -981,7 +1028,11 @@ function leer(){
   return d;
 }
 function escribir(d){
+  form.querySelectorAll('.prov').forEach(p => { delete p.dataset.otro; });
   cliAntes = String(d.cliente || '').trim();
+  form.querySelectorAll('.srv [data-k^="n"]').forEach(el => {   // los informes de antes solo guardaban el Sí
+    const k = el.dataset.k, s = 's' + k.slice(1); if(d[k] == null && d[s] != null) d = {...d, [k]: !d[s]};
+  });
   form.querySelectorAll('[data-k]').forEach(el => {
     const k = el.dataset.k, val = VAL.includes(k) ? (config[k] || '') : (d[k] != null ? d[k] : (DEFAULTS[k] != null ? DEFAULTS[k] : (config[k] || '')));
     if(el.type === 'checkbox') el.checked = !!val; else el.value = val;
@@ -1108,21 +1159,24 @@ $('#fLogo').addEventListener('change', e => {
 });
 
 /* ---------- cálculos ---------- */
-// Heidecke por condición general (%)
-const HEID_COND = {'Excelente':0, 'Muy buena':0.032, 'Buena':2.52, 'Regular':18.10, 'Mala':52.60};
-const V2_POR_MZ = 10000;   // 1 manzana = 10,000 vr²
+// Estado de conservación (EC) y su factor (FEC), como en la «Tabla Depreciacion» del Excel de GRUPO ORSA
+const FEC = {'1': 1, '1.5': 0.9968, '2': 0.9748, '2.5': 0.9191, '3': 0.819, '3.5': 0.668, '4': 0.474, '4.5': 0.278, '5': 0};
+const EC_NOM = {'1': 'Excelente', '1.5': 'Muy buena', '2': 'Buena', '2.5': 'Buena a regular', '3': 'Regular', '3.5': 'Regular a mala', '4': 'Mala', '4.5': 'Muy mala', '5': 'Sin valor'};
+const EC_COND = {'Excelente': '1', 'Muy buena': '1.5', 'Buena': '2', 'Regular': '3', 'Mala': '4'};
+const M2_POR_MZ = 6974.26, M2_POR_HA = 10000;   // manzana como en el Excel de GRUPO ORSA
+// Unidades grandes que eligió la persona: [título, nombre, m² que tiene cada una]
+const unidadesGrandes = d => [['Hectáreas (ha)', 'hectáreas', M2_POR_HA], ['Manzanas (Mz)', 'manzanas', M2_POR_MZ]].filter((u, i) => d.unidadGrande === 'ambas' || (d.unidadGrande === 'ha' ? i === 0 : i === 1));
 const areaV2 = (valor, unidad) => { const a = num(valor); return unidad === 'v2' ? a : a / M2_POR_V2; };
-function depGeneral(d){
-  const vida = num(d.vidaUtil) || 60, edad = num(d.edad);
-  const x = Math.min(edad / vida, 1), ross = 0.5 * (x + x * x);
-  const heid = (HEID_COND[d.condGeneral] || 0) / 100;
-  return {vida, edad, ross, heid, dep: Math.min(ross + (1 - ross) * heid, 1)};
+function depGeneral(d){       // lo que se usa en las mejoras que no tengan su propio dato
+  return {vida: num(d.vidaUtil) || 60, edad: num(d.edad), ec: EC_COND[d.condGeneral] || '1'};
 }
+// Ross-Heidecke: factor = (1 − ½(x + x²)) × FEC, con x = edad ÷ vida útil. No se redondea nada: solo se muestran 2 decimales
 function calcMejora(m, dg){
-  const conDep = m.dep !== '' && m.dep != null;
-  const dep = conDep ? Math.min(Math.max(num(m.dep), 0), 100) / 100 : dg.dep;
-  const vu = num(m.vu), cant = num(m.cant), vd = Math.round(vu * (1 - dep) * 100) / 100;
-  return {dep, vu, cant, vd, sub: cant * vd};
+  const propio = v => v !== '' && v != null, edad = propio(m.edad) ? num(m.edad) : dg.edad, vida = num(m.vut) || dg.vida, ec = FEC[m.ec] != null ? m.ec : dg.ec;
+  const x = Math.min(edad / vida, 1), manual = propio(m.dep), fec = FEC[ec];
+  const factor = manual ? 1 - Math.min(Math.max(num(m.dep), 0), 100) / 100 : (1 - 0.5 * (x + x * x)) * fec;
+  const vu = num(m.vu), cant = num(m.cant), vrb = cant * vu;
+  return {edad, vida, ec, fec, factor, manual, vu, cant, vrb, vur: Math.max(vida - edad, 0), vd: vu * factor, sub: vrb * factor};
 }
 function calcular(d){
   const v2Esc = areaV2(d.areaTerreno, d.unidadTerreno);
@@ -1203,6 +1257,8 @@ const val = (d, k, t) => d[k] ? esc(d[k]) : falta(t || 'completar');
 const opc = (d, k) => d[k] ? esc(d[k]) : '—';
 const X = b => b ? 'X' : '';
 const SN = b => b ? 'Si' : 'No';
+const SNq = (d, k) => d[k] ? 'Si' : (d['n' + k.slice(1)] ? 'No' : falta('sí o no'));      // servicio: se marca Sí o No
+const SP = (d, k, p) => SNq(d, k) + (d[k] && d[p] ? ' - ' + esc(d[p]) : '');       // con el nombre de quien da el servicio
 const bar = (t, n) => `<tr><th class="bar" colspan="${n}">${t}</th></tr>`;
 const fCorta = iso => { if(!iso) return ''; const [y, m, dd] = iso.split('-'); return `${dd}/${m}/${y}`; };
 const lineas = t => String(t || '').split(/\n+/).map(s => s.replace(/^\s*\d+\s*[.\-)]+\s*-?\s*/, '').trim()).filter(Boolean);
@@ -1222,28 +1278,26 @@ function encaje(f, maxW, maxH){
   if(h > maxH){ h = maxH; w = Math.round(h / r); }
   return {w, h};
 }
-function fotoPortada(){ return fotos.find(f => secFoto(f) === 'fachada'); }
+// la que se eligió con ⭐ (fotoSec.portada = id de la foto) ; mientras no se elija, la portada sale sin foto
+function fotoPortada(){ return fotos.find(f => f.id === fotoSec.portada); }
 function portadaFoto(maxH){
   const f = fotoPortada();
-  if(!f) return `<p class="portada">${falta('agregar foto de la fachada')}</p>`;
+  if(!f) return '';
   const {w, h} = encaje(f, 520, maxH);
   return `<p class="portada"><img src="${urlDe(f)}" width="${w}" height="${h}" alt="Fachada"></p>`;
 }
 const SELLOS = [['selloEmp', 'Sello de la empresa'], ['firma', 'Firma'], ['selloIng', 'Sello del ingeniero']];
-/* La firma y los sellos solo los recibe el usuario que firma (tabla «firmas» en la nube); a los demás no les llegan */
+/* La firma y los sellos están en la tabla «firmas»: los usa todo el equipo y solo los cambia el ingeniero */
 let sellos = {}, firmante = null, puestos = [], hayFirmas = false;
-const soyFirmante = () => !!yo && firmante === yo.id;
 async function traerFirma(){
   const clave = 'firma:' + yo.id;
   if(enLinea()) try {
     const {data, error} = await sb.rpc('estado_firma');
     if(!error && data){
       hayFirmas = true; firmante = data.usuario || null; puestos = data.puestos || [];
-      if(soyFirmante()){
-        const m = await sb.rpc('mis_sellos');
-        if(!m.error){ sellos = m.data || {}; await DB.set('varios', clave, {firmante, puestos, sellos}); }
-        else sellos = ((await DB.get('varios', clave)) || {}).sellos || {};
-      } else { sellos = {}; await DB.del('varios', clave); }
+      const m = await sb.rpc('mis_sellos');
+      if(!m.error){ sellos = m.data || {}; await DB.set('varios', clave, {firmante, puestos, sellos}); }
+      else sellos = ((await DB.get('varios', clave)) || {}).sellos || {};
       return;
     }
   } catch(e){ console.warn('firma', e); }
@@ -1251,7 +1305,7 @@ async function traerFirma(){
   if(g){ firmante = g.firmante; puestos = g.puestos; sellos = g.sellos || {}; }
 }
 function sellosHTML(d, alto, ancho){
-  if(!soyFirmante()) return '';
+  if(!d.conFirma) return '';
   const l = SELLOS.map(([k, t]) => [sellos[k], t]).filter(x => x[0]); if(!l.length) return '';
   // el sello ancho de la empresa va un poco más bajo, como en el avalúo de ejemplo
   const rel = i => i.w / i.h > 1.8 ? 0.68 : 1, total = l.reduce((s, [i]) => s + i.w / i.h * rel(i), 0);
@@ -1294,8 +1348,8 @@ ${logoHTML(78)}
 <tr><td class="cl">UBICACIÓN DEL INMUEBLE:</td><td class="cl">ELABORADO POR:</td></tr>
 <tr><td class="cv">${ubic ? esc(ubic) : falta('barrio y municipio')}</td><td class="cv"><b>${val(d, 'valNombre', 'valuador')}</b>${cnbs ? `<br><span class="naranja">${cnbs}</span>` : ''}</td></tr>${sellos ? `<tr><td class="cv"></td><td class="cv">${sellos}</td></tr>` : ''}
 </table>
-${portadaFoto(sellos ? 250 : 285)}
-${pieEmpresa()}`;
+${pieEmpresa()}
+${portadaFoto(sellos ? 250 : 285)}`;
 }
 const RUMBOS = [['NORTE', 'N'], ['SUR', 'S'], ['ESTE', 'E'], ['OESTE', 'O'], ['NORESTE', 'NE'], ['NOROESTE', 'NO'], ['SURESTE', 'SE'], ['SUROESTE', 'SO']];
 function rumbosUsados(d){   // con rumbos diagonales salen solo los llenos; si no, los cuatro de siempre
@@ -1311,11 +1365,12 @@ function tablaColindancias(d, c){
   const enc = k => d.igualEsc ? d[k] : d[k + 'e'];
   const med = m => m ? f2(num(m)) : '—', col = x => x ? esc(x) : falta('completar');
   const dif = c.v2Esc && c.v2Enc ? c.v2Enc - c.v2Esc : null, sd = x => x == null ? '—' : (Math.abs(x) < 0.005 ? '-' : conSigno(x));
+  const ug = unidadesGrandes(d);
   const bloque = (titulo, m, l, v2) => `${bar(titulo, 5)}
 <tr class="gris"><td>COLINDANCIAS</td><td>MEDIDA EN METROS</td><td colspan="3">COLINDANTES</td></tr>
 ${rumbosUsados(d).map(([s, k]) => `<tr><td class="c">${s}:</td><td class="c">${med(m('med' + k))}</td><td colspan="3">${col(m('col' + k))}</td></tr>`).join('')}
-<tr><td class="c" colspan="2" rowspan="2">${l}</td><td class="c">Metros cuadrados (m²)</td><td class="c">Varas cuadradas</td><td class="c">Manzanas (Mz)</td></tr>
-<tr><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td><td class="c">${v2 ? f2(v2 / V2_POR_MZ) : '—'}</td></tr>`;
+<tr><td class="c"${ug.length > 1 ? '' : ' colspan="2"'} rowspan="2">${l}</td><td class="c">Metros cuadrados (m²)</td><td class="c">Varas cuadradas</td>${ug.map(u => `<td class="c">${u[0]}</td>`).join('')}</tr>
+<tr><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${ug.map(u => `<td class="c">${v2 ? f2(v2 * M2_POR_V2 / u[2]) : '—'}</td>`).join('')}</tr>`;
   const area = (l, v2, fin) => `<tr><td>${l}</td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${fin}</tr>`;
   return `<table data-cols="18,19,25,17,21">
 ${bloque('DIMENSIONES Y COLINDANCIAS DEL TERRENO, SEGÚN ESCRITURA PÚBLICA', k => d[k], 'Área según escritura:', c.v2Esc)}
@@ -1349,7 +1404,7 @@ form.addEventListener('click', e => {
   const ya = mejoras.find(x => sinAcentos(x.desc) === sinAcentos(desc)), cant = String(r2(m.cant));
   if(ya) ya.cant = cant; else mejoras.push(Object.assign(nuevaMejora(), {desc, unidad: q === 'firme' ? 'm²' : 'u', cant}));
   pintarMejoras(); actualizar();
-  avisoCorto(`${desc}: ${ya ? 'cantidad actualizada' : 'agregado'} en la sección 14. Falta el valor unitario.`);
+  avisoCorto(`${desc}: ${ya ? 'cantidad actualizada' : 'agregado'} en la sección 15. Falta el valor unitario.`);
 });
 function paginaDatos(d, c){
   return `<table data-cols="38,62">
@@ -1423,11 +1478,11 @@ ${bar('DISTRIBUCIÓN DE AMBIENTES', 4)}
 ${bar('MATERIALES DE CONSTRUCCIÓN DE LAS MEJORAS CONSTRUIDAS', 4)}
 ${mat.map(([l, x]) => `<tr><td class="c">${l}</td><td colspan="3">${x ? esc(x) : falta('completar')}</td></tr>`).join('')}
 </table>
-<table data-cols="20,12,18,12,21,17">
+<table data-cols="17,20,14,18,18,13">
 ${bar('SERVICIOS BÁSICOS EN LA ZONA', 6)}
-<tr><td class="c">Agua potable</td><td class="c">${SN(d.sAgua)}</td><td class="c">Internet/cable</td><td class="c">${SN(d.sInternet)}</td><td class="c">Calle pavimentada</td><td class="c">${SN(d.sPavimentada)}</td></tr>
-<tr><td class="c">Teléfono/celular</td><td class="c">${SN(d.sTel)}</td><td class="c">Fosa séptica</td><td class="c">${SN(d.sFosa)}</td><td class="c">Calle terracería</td><td class="c">${SN(d.sTerraceria)}</td></tr>
-<tr><td class="c">Energía eléctrica</td><td class="c">${SN(d.sLuz)}</td><td class="c">Alcantarillado</td><td class="c">${SN(d.sAlcant)}</td><td class="c">Otros</td><td class="c">${esc(d.sOtros || '')}</td></tr>
+<tr><td class="c">Agua potable</td><td class="c">${SP(d, 'sAgua', 'pAgua')}</td><td class="c">Internet/cable</td><td class="c">${SP(d, 'sInternet', 'pInternet')}</td><td class="c">Calle pavimentada</td><td class="c">${SNq(d, 'sPavimentada')}</td></tr>
+<tr><td class="c">Teléfono/celular</td><td class="c">${SP(d, 'sTel', 'pTel')}</td><td class="c">${d.sFosa && d.pFosa ? esc(d.pFosa) : 'Fosa séptica'}</td><td class="c">${SNq(d, 'sFosa')}</td><td class="c">Calle terracería</td><td class="c">${SNq(d, 'sTerraceria')}</td></tr>
+<tr><td class="c">Energía eléctrica</td><td class="c">${SP(d, 'sLuz', 'pLuz')}</td><td class="c">Alcantarillado</td><td class="c">${SNq(d, 'sAlcant')}</td><td class="c">Otros</td><td class="c">${esc(d.sOtros || '')}</td></tr>
 ${d.sCisterna ? `<tr><td class="c">Cisterna</td><td class="c">${SN(d.sCisterna)}</td><td class="c">Medidas</td><td class="c" colspan="3">${medCisterna(d) ? medCisterna(d).txt : (d.sCisterna ? falta('medidas de la cisterna') : '—')}</td></tr>` : ''}
 </table>
 <table data-cols="20,8,4,14,4,12,4,14,4,12,4">
@@ -1449,7 +1504,7 @@ ${bar('VALUACIÓN DEL INMUEBLE', 6)}
 <tr class="sub"><td colspan="6">COSTO DE REPOSICIÓN (EDIFICACIÓN / MEJORAS)</td></tr>
 <tr class="gris"><td><b>Descripción</b></td><td><b>Unidad</b></td><td><b>Área</b></td><td><b>Valor unitario</b></td><td><b>Precio depreciado</b></td><td><b>Sub-total</b></td></tr>
 <tr><td colspan="6"><b>MEJORAS PRINCIPALES</b></td></tr>
-${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 14')}</td></tr>`}
+${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 15')}</td></tr>`}
 <tr><td colspan="5" class="n">Sub-total valor de reposición</td><td class="n">${L(c.vMejoras)}</td></tr>
 <tr class="verde"><td colspan="5" class="n">Valor total del inmueble y mejoras construidas</td><td class="n">${L(c.total)}</td></tr>
 <tr class="letras"><td colspan="6">${letrasMoneda(c.total)}</td></tr>
@@ -1462,36 +1517,42 @@ function paginaComentarios(d, ultima){
   const lista = (l, t) => l.length ? l.map((x, i) => `<tr><td class="j">${i + 1}.- ${esc(x)}</td></tr>`).join('') : `<tr><td>${falta(t)}</td></tr>`;
   return `<table data-cols="100">
 ${bar('COMENTARIOS', 1)}
-${lista(com, 'escribir los comentarios en la sección 15')}
+${lista(com, 'escribir los comentarios en la sección 16')}
 ${bar('CONSIDERACIONES DEL VALUADOR', 1)}
-${lista(cons, 'escribir las consideraciones en la sección 16')}
+${lista(cons, 'escribir las consideraciones en la sección 17')}
 <tr><td class="firma">${firmaHTML(d, 105, 520, ultima)}</td></tr>
 </table>`;
 }
 /* páginas de fotos */
-function paginasFotos(titulo, lst, porPag, cols, maxW, maxH, pie, firma){
+// Acomoda de 1 a 8 fotos en el alto disponible: prueba 1, 2 o 3 columnas, deja la que las muestra más grandes y reparte el espacio que sobra
+function filasFotos(g, alto, pie, anchoMax = 640){
+  let mejor = null;
+  for(let cols = 1; cols <= Math.min(3, g.length); cols++){
+    if(cols === 1 && g.length > 3) continue;
+    const maxW = cols === 1 ? anchoMax : Math.floor(664 / cols) - 14, filas = [];
+    for(let j = 0; j < g.length; j += cols) filas.push(g.slice(j, j + cols));
+    const txt = filas.map(r => Math.max(...r.map(f => { const p = pie(f); return p ? 18 * Math.ceil(p.length * 6.4 / maxW) : 0; })));
+    const cada = Math.floor((alto - txt.reduce((a, b) => a + b, 0)) / filas.length) - 24;
+    const med = filas.map(r => r.map(f => encaje(f, maxW, cada))), area = med.flat().reduce((s, m) => s + m.w * m.h, 0);
+    if(!mejor || area > mejor.area * 1.02) mejor = {area, filas, med, txt};
+  }
+  const usado = mejor.med.reduce((s, r, i) => s + Math.max(...r.map(m => m.h)) + 24 + mejor.txt[i], 0), aire = Math.max(0, Math.floor((alto - usado) / mejor.filas.length / 2));
+  return mejor.filas.map((r, i) => `<tr>${r.map((f, j) => { const p = pie(f), m = mejor.med[i][j]; return `<td colspan="${6 / r.length}" style="padding:${8 + aire}px 4px"><img src="${f.url || urlDe(f)}" width="${m.w}" height="${m.h}" alt="">${p ? '<br>' + esc(p) : ''}</td>`; }).join('')}</tr>`).join('');
+}
+const SEIS = '16.67,16.67,16.66,16.67,16.67,16.66';
+function paginasFotos(titulo, lst, porPag, pie, firma, ancho){
   let html = '';
   for(let i = 0; i < lst.length; i += porPag){
-    const grupo = lst.slice(i, i + porPag);
-    const cierre = firma && i + porPag >= lst.length, sola = cols === 1 && grupo.length === 1;
-    // la última hoja deja espacio para la firma
-    const alto = cierre ? (sola ? 620 : (cols === 1 ? 310 : (grupo.length > 4 ? 188 : maxH))) : (sola ? 700 : maxH);
-    let filas = '';
-    for(let j = 0; j < grupo.length; j += cols){
-      const celdas = grupo.slice(j, j + cols).map(f => {
-        const {w, h} = encaje(f, sola ? 640 : maxW, alto), p = pie(f);
-        return `<td><img src="${urlDe(f)}" width="${w}" height="${h}" alt="">${p ? '<br>' + esc(p) : ''}</td>`;
-      });
-      while(celdas.length < cols) celdas.push('<td></td>');
-      filas += `<tr>${celdas.join('')}</tr>`;
-    }
-    html += `${SALTO}<table class="tfotos" data-cols="${cols === 2 ? '50,50' : '100'}">${bar(titulo, cols)}${filas}</table>${cierre ? `<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
+    const cierre = firma && i + porPag >= lst.length;     // la última hoja deja espacio para la firma
+    html += `${SALTO}<table class="tfotos" data-cols="${SEIS}">${bar(titulo, 6)}${filasFotos(lst.slice(i, i + porPag), cierre ? 690 : 880, pie, ancho)}</table>${cierre ? `<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
   }
   return html;
 }
+// El croquis apaisado va girado para llenar la hoja vertical (se lee girando la hoja)
+const croquisGirado = f => { const g = urlsGiro[f.id]; return g && g.clave === urlDe(f) ? {...f, ancho: g.w, alto: g.h, url: g.url} : f; };
 function anexoFotos(cierra){
   const portada = fotoPortada();
-  const resto = fotos.filter(f => f !== portada);
+  const resto = fotos.filter(f => f !== portada || ['croquis', 'aereas', 'calle'].includes(secFoto(f)));   // estas salen también en su hoja
   const de = s => resto.filter(f => secFoto(f) === s);
   const especiales = new Set(['croquis', 'aereas', 'calle']);
   const nombres = Object.fromEntries(secciones().map(([s, t]) => [s, s.startsWith('amb:') ? t.replace(/^Ambiente \d+: /, '') : t]));
@@ -1501,18 +1562,19 @@ function anexoFotos(cierra){
   resto.filter(f => !nombres[secFoto(f)]).forEach(f => vistas.push(f));
   const soloDesc = f => f.descripcion || '';
   const conNombre = f => f.descripcion || (secFoto(f) === 'fachada' ? 'Fachada' : (nombres[secFoto(f)] && !['terreno', 'construccion', 'entorno'].includes(secFoto(f)) ? nombres[secFoto(f)] : ''));
-  const partes = [['CROQUIS DE UBICACIÓN GEOGRÁFICA', de('croquis'), 1, 1, 640, 700, soloDesc],
-    ['IMÁGENES AÉREAS', de('aereas'), 2, 1, 560, 390, soloDesc],
-    ['CALLE DE ACCESO A INMUEBLE VALUADO', de('calle'), 2, 1, 560, 390, soloDesc],
-    ['VISTAS GENERALES DEL INMUEBLE VALUADO', vistas, 6, 2, 310, 232, conNombre]].filter(p => p[1].length);
-  const firma = cierra ? firmaHTML(leer()) : '';       // sin fotos, la última hoja es la de comentarios, que ya va firmada
-  return partes.map((p, i) => paginasFotos(...p, i === partes.length - 1 ? firma : '')).join('');
+  const partes = [['CROQUIS DE UBICACIÓN GEOGRÁFICA', de('croquis').map(croquisGirado), 1, soloDesc, 660],
+    ['IMÁGENES AÉREAS', de('aereas'), 8, soloDesc],
+    ['CALLE DE ACCESO A INMUEBLE VALUADO', de('calle'), 8, soloDesc],
+    ['VISTAS GENERALES DEL INMUEBLE VALUADO', vistas, 8, conNombre]].filter(p => p[1].length);
+  const firmado = partes.length > 0 && !partes[partes.length - 1][0].startsWith('CROQUIS');     // el croquis ocupa toda la hoja: si es lo único, se firma en los comentarios
+  const firma = cierra && firmado ? firmaHTML(leer()) : '';
+  return {firmado, html: partes.map((p, i) => paginasFotos(p[0], p[1], p[2], p[3], i === partes.length - 1 ? firma : '', p[4])).join('')};
 }
 function informe(){
   const d = leer(), c = calcular(d);
   if(tipoInf === 'avance') return informeAvance(d);
   const cuadro = cuadroAmbientes(), anexo = anexoFotos(!cuadro);
-  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d, !anexo && !cuadro) + anexo
+  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d, !anexo.firmado && !cuadro) + anexo.html
     + (cuadro ? `${SALTO}${cuadro}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>` : '');
 }
 
@@ -1525,8 +1587,8 @@ form.addEventListener('input', e => {
 function actualizar(){
   const d = leer(), c = calcular(d);
   document.querySelectorAll('#f .enc').forEach(el => { el.hidden = !!d.igualEsc; });
-  $('#avisoFirma').textContent = !soyFirmante() ? '✍️ La firma y los sellos solo salen cuando el ingeniero saca el PDF o el Word desde su propio usuario. Desde el suyo queda el espacio en blanco.'
-    : (puestos.length ? '✍️ Usted firma los informes: su firma y los sellos salen en la primera y en la última hoja.' : 'Usted firma los informes, pero falta subir la firma y los sellos en «Empresa e ingeniero».');
+  $('#avisoFirma').textContent = !d.conFirma ? '' : !puestos.length ? '⚠ Falta subir la firma y los sellos en «Empresa e ingeniero».'
+    : Object.keys(sellos).length ? '' : '⚠ La firma y los sellos no han llegado a este aparato. Conéctese a internet y vuelva a abrir la app.';
   form.querySelectorAll('[data-esp]').forEach(el => { if(el !== document.activeElement) el.value = d[el.dataset.esp] || ''; });
   document.querySelectorAll('#rumbosEnc [data-rum]').forEach(el => {   // comparación con la escritura, renglón por renglón
     const k = el.dataset.rum, x = difMedida(d, k), s = el.querySelector('.dif');
@@ -1535,12 +1597,16 @@ function actualizar(){
     s.style.color = x == null ? '' : (Math.abs(x) >= 0.005 ? '#b00' : '#1a7a35');
   });
   $('#cajaCis').hidden = !d.sCisterna;
+  document.querySelectorAll('.prov').forEach(p => {      // proveedor de cada servicio que sí hay
+    p.hidden = !d[p.dataset.si]; const v = d[p.dataset.prov] || '', s = p.querySelector('select'), esta = [...s.options].some(o => o.value === v);
+    s.value = p.dataset.otro || !esta ? 'otro' : v; p.querySelector('input').hidden = s.value !== 'otro';
+  });
   $('#cFirme').textContent = medFirme(d) ? medFirme(d).txt : 'Si no hay firme, déjelo vacío: no sale en el informe.';
   $('#cCis').textContent = medCisterna(d) ? medCisterna(d).txt : 'Escriba las medidas de la cisterna.';
-  $('#cTerreno').innerHTML = c.v2Esc ? `<b>${f2(c.v2Esc * M2_POR_V2)} m²</b> = <b>${f2(c.v2Esc)} vr²</b> = ${f2(c.v2Esc / V2_POR_MZ)} manzanas` : 'Ingrese el área según escritura.';
+  $('#cTerreno').innerHTML = c.v2Esc ? `<b>${f2(c.v2Esc * M2_POR_V2)} m²</b> = <b>${f2(c.v2Esc)} vr²</b> = ${unidadesGrandes(d).map(u => f2(c.v2Esc * M2_POR_V2 / u[2]) + ' ' + u[1]).join(' = ')}` : 'Ingrese el área según escritura.';
   $('#cArea').innerHTML = c.aV2 ? `Área que se usa en el avalúo: <b>${f2(c.aV2)} vr²</b> (${f2(c.aV2 * M2_POR_V2)} m²)` + (!d.igualEsc && c.v2Enc ? ` · encontrada: ${f2(c.v2Enc)} vr²` : '') : '—';
   $('#cPrecio').innerHTML = c.precioV2 ? `${L(c.precioV2)}/vr² × ${f2(c.aV2)} vr² = <b>${L(c.vTerreno)}</b>` : 'Elija una zona o escriba el valor por vr².';
-  $('#cDep').innerHTML = `Depreciación general (Ross-Heidecke): <b>${f2(c.dg.dep * 100)} %</b> · edad ${c.dg.edad} de ${c.dg.vida} años, condición ${esc(d.condGeneral || 'sin elegir')}.`;
+  $('#cDep').innerHTML = `Se usa en las mejoras que no tengan su propio dato: edad ${c.dg.edad}, vida útil ${c.dg.vida}, estado ${c.dg.ec} (${esc(d.condGeneral || 'condición sin elegir en la sección 13')}).`;
   $('#cTotal').innerHTML = `Terreno ${L(c.vTerreno)} + mejoras ${L(c.vMejoras)} = <b>${L(c.total)}</b>`;
   calcMejoras();
   const rCli = {resumen: {cliente: d.cliente, particular: d.tipoCliente === 'particular', solicitante: d.solicitante, propietario: tipoInf === 'avance' ? nombreObra(d) : d.propietario}}, nCli = clienteDe(rCli);
@@ -1554,37 +1620,42 @@ function actualizar(){
   }, 150);
 }
 /* ---------- mejoras (costo de reposición) ---------- */
-function nuevaMejora(){ return {desc: '', unidad: 'm²', cant: '', vu: '', dep: ''}; }
+function nuevaMejora(){ return {desc: '', unidad: 'm²', cant: '', vu: '', edad: '', ec: '', vut: '', dep: ''}; }
+// Dos tablas enlazadas, como en el Excel: Valuación y Depreciación. Al informe solo pasa la primera
 function pintarMejoras(){
-  $('#mejoras').innerHTML = mejoras.map((m, i) => `
-  <div class="room mej" data-i="${i}">
-    <div class="head"><span>Mejora ${i + 1}</span><button type="button" class="mini" data-delm="${i}">Quitar</button></div>
-    <div class="grid">
-      <label style="grid-column:1/-1">Descripción<input data-m="desc" list="lMejoras" value="${esc(m.desc)}" placeholder="Local comercial, vivienda, muro perimetral…"></label>
-      <label>Unidad<input data-m="unidad" list="lUnidad" value="${esc(m.unidad)}"></label>
-      <label>Cantidad (área o longitud)<input type="number" step="any" min="0" data-m="cant" value="${esc(m.cant)}"></label>
-      <label>Valor unitario nuevo (L)<input type="number" step="any" min="0" data-m="vu" value="${esc(m.vu)}"></label>
-      <label>Depreciación (%)<input type="number" step="any" min="0" max="100" data-m="dep" value="${esc(m.dep)}"></label>
-    </div>
-    <div class="calc" data-calc></div>
-  </div>`).join('') || '<p class="hint">Todavía no hay mejoras. Agregue la construcción principal y las obras (muros, firmes, portones…).</p>';
+  const nume = (m, k, ph) => `<input type="number" step="any" min="0" data-m="${k}" value="${esc(m[k])}"${ph ? ` placeholder="${ph}"` : ''}>`;
+  $('#mejoras').innerHTML = !mejoras.length ? '<p class="hint">Todavía no hay mejoras. Agregue la construcción principal y las obras (muros, firmes, portones…).</p>' : `
+  <h4 class="ttab">Valuación <small>(sale en el informe)</small></h4>
+  <div class="tdes"><table class="tcal tval"><thead><tr><th>Descripción</th><th>Unidad</th><th>Área</th><th>Valor unitario</th><th>Precio depreciado</th><th>Sub-total</th><th></th></tr></thead><tbody>${mejoras.map((m, i) => `
+    <tr class="mej" data-i="${i}"><td data-t="Descripción" class="anc"><input data-m="desc" list="lMejoras" value="${esc(m.desc)}" placeholder="Vivienda, muro…"></td><td data-t="Unidad"><input data-m="unidad" list="lUnidad" value="${esc(m.unidad)}"></td><td data-t="Área o cantidad">${nume(m, 'cant')}</td><td data-t="Valor unitario (L)">${nume(m, 'vu')}</td><td data-t="Precio depreciado" class="auto" data-c="vd"></td><td data-t="Sub-total" class="auto" data-c="sub"></td><td class="qui"><button type="button" class="mini" data-delm="${i}" title="Quitar esta mejora">×</button></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="5">Sub-total valor de reposición</td><td id="sSub"></td><td></td></tr></tfoot></table></div>
+  <h4 class="ttab">Tabla de depreciación <small>(solo para el cálculo, no sale en el informe)</small></h4>
+  <div class="tdes"><table class="tcal tdep"><thead><tr><th>Descripción</th><th title="Edad efectiva">EE<br>edad</th><th title="Estado de conservación">EC<br>estado</th><th title="Vida útil">VUT<br>vida útil</th><th title="Valor de reposición en bruto">VRB<br>sin depreciar</th><th title="Factor del estado de conservación">FEC</th><th title="Parte del valor que conserva">%DEM<br>factor</th><th title="Vida útil remanente">VUR<br>le queda</th><th title="Valor de reposición nuevo">VRN<br>depreciado</th><th>Precio depreciado</th></tr></thead><tbody>${mejoras.map((m, i) => `
+    <tr class="dep" data-i="${i}"><td data-t="" class="anc auto" data-c="nom"></td><td data-t="Edad (EE)">${nume(m, 'edad', 'g')}</td><td data-t="Estado (EC)"><select data-m="ec"><option value=""></option>${Object.keys(FEC).sort((a, b) => a - b).map(k => `<option value="${k}"${k === m.ec ? ' selected' : ''}>${k} · ${EC_NOM[k]}</option>`).join('')}</select></td><td data-t="Vida útil (VUT)">${nume(m, 'vut', 'g')}</td><td data-t="Sin depreciar (VRB)" class="auto" data-c="vrb"></td><td data-t="FEC" class="auto" data-c="fec"></td><td data-t="Factor (%DEM)" class="auto" data-c="factor"></td><td data-t="Vida que le queda (VUR)" class="auto" data-c="vur"></td><td data-t="Depreciado (VRN)" class="auto" data-c="vrn"></td><td data-t="Precio depreciado" class="auto" data-c="vd"></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="4">Suma</td><td id="sVrb"></td><td></td><td id="sFac"></td><td></td><td id="sVrn"></td><td></td></tr></tfoot></table></div>`;
   calcMejoras();
 }
 function calcMejoras(){
-  const dg = depGeneral(leer());
-  document.querySelectorAll('#mejoras .mej').forEach(card => {
-    const m = mejoras[+card.dataset.i]; if(!m) return;
-    const r = calcMejora(m, dg);
-    card.querySelector('[data-calc]').innerHTML = `Depreciación ${f2(r.dep * 100)} %${m.dep === '' ? ' (general)' : ''} · precio depreciado ${L(r.vd)} · sub-total <b>${L(r.sub)}</b>`;
-    card.querySelector('[data-m="dep"]').placeholder = f2(dg.dep * 100) + ' (general)';
+  if(!mejoras.length) return;
+  const dg = depGeneral(leer()), r = mejoras.map(m => calcMejora(m, dg)), suma = k => r.reduce((s, x) => s + x[k], 0);
+  document.querySelectorAll('#mejoras [data-i]').forEach(tr => {
+    const m = mejoras[+tr.dataset.i], x = r[+tr.dataset.i]; if(!m || !x) return;
+    const pon = (k, h) => { const c = tr.querySelector(`[data-c="${k}"]`); if(c) c.innerHTML = h; };
+    pon('vd', L(x.vd)); pon('sub', L(x.sub)); pon('vrb', L(x.vrb)); pon('vrn', L(x.sub)); pon('vur', String(+x.vur.toFixed(2)));
+    pon('nom', (esc(m.desc) || '<i>sin nombre</i>') + `<small>${f2(x.cant)} ${esc(m.unidad || '')} × ${L(x.vu)}</small>`);
+    pon('fec', x.manual ? '—' : x.fec.toFixed(4)); pon('factor', f2(x.factor * 100) + ' %' + (x.manual ? `<br><button type="button" class="link" data-qdep="${tr.dataset.i}">% puesto a mano · quitar</button>` : ''));
+    const e = tr.querySelector('[data-m="edad"]'); if(!e) return;
+    e.placeholder = dg.edad; tr.querySelector('[data-m="vut"]').placeholder = dg.vida; tr.querySelector('[data-m="ec"]').options[0].text = `${dg.ec} (general)`;
   });
+  const vrb = suma('vrb'), vrn = suma('sub'); $('#sSub').textContent = $('#sVrn').textContent = L(vrn); $('#sVrb').textContent = L(vrb); $('#sFac').textContent = vrb ? f2(vrn / vrb * 100) + ' %' : '—';
 }
 $('#mejoras').addEventListener('input', e => {
-  const el = e.target, card = el.closest('.mej'); if(!card || !el.dataset.m) return;
+  const el = e.target, card = el.closest('[data-i]'); if(!card || !el.dataset.m) return;
   mejoras[+card.dataset.i][el.dataset.m] = el.value.trim();
   actualizar();
 });
 $('#mejoras').addEventListener('click', e => {
+  if(e.target.dataset.qdep != null){ mejoras[+e.target.dataset.qdep].dep = ''; actualizar(); return; }
   const i = e.target.dataset.delm; if(i == null) return;
   mejoras.splice(+i, 1); pintarMejoras(); actualizar();
 });
@@ -1607,6 +1678,18 @@ form.addEventListener('input', e => {
   const nuevo = banco ? (!hay || copiada || diceParticular(hay) ? cli : hay) : (copiada ? '' : hay);
   cliAntes = cli;
   if(nuevo !== hay){ ins.value = nuevo; ins.dispatchEvent(new Event('input', {bubbles: true})); }
+}, true);
+form.addEventListener('input', e => {     // Sí y No se quitan uno al otro
+  const r = e.target.type === 'checkbox' && e.target.closest('.srv'); if(!r || !e.target.checked) return;
+  r.querySelectorAll('input').forEach(i => { if(i !== e.target) i.checked = false; });
+}, true);
+/* ---------- a qué servicio está conectado ---------- */
+// La lista llena la casilla del proveedor; con «Otro» se escribe a mano
+form.addEventListener('input', e => {
+  const p = e.target.tagName === 'SELECT' && e.target.closest('.prov'); if(!p) return;
+  const i = p.querySelector('input'), otro = e.target.value === 'otro';
+  if(otro) p.dataset.otro = '1'; else delete p.dataset.otro;
+  i.value = otro ? '' : e.target.value; i.hidden = !otro; i.dispatchEvent(new Event('input', {bubbles: true})); if(otro) i.focus();
 }, true);
 /* ---------- ubicación con el GPS del teléfono ---------- */
 const dms = (x, pos, neg) => { const s = x < 0 ? neg : pos; x = Math.abs(x); const g = Math.floor(x), mf = (x - g) * 60, m = Math.floor(mf), sg = ((mf - m) * 60).toFixed(1); return `${g}°${String(m).padStart(2, '0')}'${sg.padStart(4, '0')}"${s}`; };
@@ -1653,7 +1736,7 @@ function pintarFirma(){
   $('#sellosBox').innerHTML = !hayFirmas ? '<p class="hint" style="color:#b00">Para subir la firma y los sellos se necesita internet y haber ejecutado el archivo «3_una_persona.sql» en Supabase.</p>'
     : SELLOS.map(([k, t]) => `<div><b>${t}</b><span class="hint">${puestos.includes(k) ? 'Guardado ✓' : 'Sin imagen'}</span>
     <label class="fb edita-emp" style="margin:0">${puestos.includes(k) ? 'Cambiar' : 'Subir'}<input type="file" accept="image/png,image/jpeg" data-sello="${k}" hidden></label>${puestos.includes(k) ? `<button type="button" class="mini edita-emp" data-qsello="${k}">Quitar</button>` : ''}</div>`).join('')
-    + `<p class="hint">Por seguridad las imágenes no se muestran aquí. Solo salen en los informes que saca <b>${quien ? esc(quien) : 'la persona que firma'}</b>${quien ? '' : ' (elíjala en «Usuarios»)'}.</p>`;
+    + `<p class="hint">Por seguridad las imágenes no se muestran aquí. Salen en los informes que tengan marcada la casilla «Poner la firma y el sello digital».</p>`;
 }
 async function guardarSello(k, img){
   const {error} = await sb.rpc('guardar_sello', {p_clave: k, p_img: img});
@@ -1850,13 +1933,16 @@ function urlFoto(f){ return urlsFotos[f.id] || (urlsFotos[f.id] = URL.createObje
 function pintarFotos(lst){
   fotos = lst.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
   fotos.forEach(urlDe);
+  const port = fotoPortada();
   $('#fotosBox').innerHTML = fotos.length ? fotos.map((f, i) => `
     <div class="foto" data-id="${f.id}">
       <img src="${urlDe(f)}" alt="Foto ${i + 1}">
       <span class="fest" title="${f.subida ? 'En la nube' : 'Pendiente de subir'}">${f.subida ? '☁' : '⏳'}</span>
       <input data-fd value="${esc(f.descripcion || '')}" placeholder="Foto ${i + 1}: descripción">
       <select data-fs title="Sección">${opcionesSec(secFoto(f))}</select>
-      <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fe title="Marcar terreno con línea punteada">✏️</button><button type="button" class="mini" data-fx>Quitar</button></div>
+      <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
+      <div class="facc"><button type="button" class="mini" data-fe title="Marcar el terreno con línea punteada o con un globo">✏️ ${marcas[f.id] ? 'Cambiar trazo' : 'Trazar terreno'}</button></div>
+      ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>`}
     </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
   $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
   pintarSecciones();
@@ -1894,7 +1980,7 @@ async function quitarFoto(id){
   if(!confirm('¿Quitar esta foto del informe?')) return;
   const f = fotos[i]; f.borrar = true; await DB.set('fotos', f.id, f);
   fotos.splice(i, 1);
-  if(fotoSec[id] || marcas[id]){ delete fotoSec[id]; delete marcas[id]; programarGuardado(); }
+  if(fotoSec[id] || marcas[id] || fotoSec.portada === id){ delete fotoSec[id]; delete marcas[id]; if(fotoSec.portada === id) delete fotoSec.portada; programarGuardado(); }
   pintarFotos(fotos); subirPendientes();
 }
 form.addEventListener('change', e => {
@@ -1902,6 +1988,10 @@ form.addEventListener('change', e => {
   const antes = new Set(fotos.map(f => f.id)), sec = el.dataset.sec;
   agregarFotos(el.files, sec).then(() => { const n = fotos.filter(f => !antes.has(f.id)); if(sec === 'aereas' && n.length === 1) abrirMarca(n[0].id); });
   el.value = '';
+});
+function ponerPortada(id){ fotoSec.portada = id; pintarFotos(fotos); programarGuardado(); }
+form.addEventListener('click', e => {
+  if(e.target.hasAttribute('data-fp')){ ponerPortada(e.target.closest('[data-id]').dataset.id); avisoCorto('Esta foto sale en la portada.'); }
 });
 form.addEventListener('click', e => { if(e.target.hasAttribute('data-fq')) quitarFoto(e.target.closest('[data-id]').dataset.id); });
 function marcarFoto(id){
@@ -1964,7 +2054,7 @@ $('#fotosBox').addEventListener('change', e => {
   if(!e.target.hasAttribute('data-fs')) return;
   const id = e.target.closest('.foto').dataset.id;
   if(e.target.value) fotoSec[id] = e.target.value; else delete fotoSec[id];
-  pintarSecciones(); $('#rep').innerHTML = informe(); programarGuardado();
+  pintarFotos(fotos); programarGuardado();
 });
 $('#fotosBox').addEventListener('input', async e => {
   if(!e.target.hasAttribute('data-fd')) return;
@@ -2150,12 +2240,11 @@ ${filas}
 <tr class="gr"><td>VII. DECLARACIÓN JURADA</td></tr><tr><td class="txt esp">${esc(config.declaracion || DECLARACION)}</td></tr>
 <tr><td class="firma"><br>${firmaHTML(d, 105, 520, !lst.length)}</td></tr></table>`;
   for(let k = 0; k < lst.length; k += 8){
-    const g = lst.slice(k, k + 8), cierre = k + 8 >= lst.length, altoF = cierre && g.length > 6 ? 130 : 160; let tr = '';
-    for(let j = 0; j < g.length; j += 2) tr += '<tr>' + [g[j], g[j + 1]].map(f => { if(!f) return '<td></td>'; const {w, h} = encaje(f, 300, altoF); return `<td><img src="${urlDe(f)}" width="${w}" height="${h}" alt="">${f.descripcion ? '<br>' + esc(f.descripcion) : ''}</td>`; }).join('') + '</tr>';
-    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="50,50">${tr}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
+    const cierre = k + 8 >= lst.length, tr = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '');
+    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${SEIS}">${tr}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
   }
   // mismos anchos y espacios en pantalla y PDF que en Word
-  return html.replace(/data-cols="([\d,]+)">/g, (m, a) => m + '<colgroup>' + a.split(',').map(p => `<col style="width:${p}%">`).join('') + '</colgroup>')
+  return html.replace(/data-cols="([\d.,]+)">/g, (m, a) => m + '<colgroup>' + a.split(',').map(p => `<col style="width:${p}%">`).join('') + '</colgroup>')
     .replace(/<tr data-h="(\d+)">/g, '<tr data-h="$1" style="height:$1px">');
 }
 /* elegir qué informe se va a hacer */
@@ -2174,15 +2263,38 @@ const EJEMPLO_AVANCE = {version: 2, tipo: 'avance',
 /* ---------- marcar el terreno con línea punteada ---------- */
 // Se guarda en el informe (marcas) y la foto original no se toca: siempre se puede corregir o quitar.
 let marcas = {};       // id de foto -> {pts:[[x,y]] entre 0 y 1, color, grosor, relleno}
-let urlsMarc = {};
-const claveMarca = id => { const m = marcas[id]; return m && m.pts && m.pts.length > 1 ? JSON.stringify(m) : ''; };
+let urlsMarc = {}, urlsGiro = {};
+const claveMarca = id => { const m = marcas[id]; return m && ((m.pts && m.pts.length > 1) || m.globo) ? JSON.stringify(m) : ''; };
 const abrirImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la imagen')); i.src = src; });
 function limpiarUrls(){
   Object.values(urlsFotos).forEach(u => URL.revokeObjectURL(u)); urlsFotos = {};
-  Object.values(urlsMarc).forEach(m => URL.revokeObjectURL(m.url)); urlsMarc = {};
+  [...Object.values(urlsMarc), ...Object.values(urlsGiro)].forEach(m => URL.revokeObjectURL(m.url)); urlsMarc = {}; urlsGiro = {};
 }
-function trazarMarca(g, m, aX, aY, base){   // base = ancho de la foto en pantalla o en el archivo
-  const p = m.pts; if(p.length < 2) return;
+/* globo de diálogo: {t: texto, x, y: centro del cuadro, px, py: lo que señala}, todo entre 0 y 1 */
+function cajaGlobo(g, b, aX, aY){
+  const an = aX(1) - aX(0), al = aY(1) - aY(0), tam = Math.min(an, al * 1.4) / 24, lin = [''];
+  String(b.t || 'Terreno').split(/\s+/).forEach(p => { const u = lin.length - 1; if(lin[u] && (lin[u] + ' ' + p).length > 20) lin.push(p); else lin[u] = (lin[u] + ' ' + p).trim(); });
+  g.font = `bold ${tam}px Arial, sans-serif`;
+  const w = Math.min(an, Math.max(...lin.map(l => g.measureText(l).width)) + tam * 1.4), h = Math.min(al, lin.length * tam * 1.2 + tam * 0.9);
+  const x = Math.min(aX(1) - w, Math.max(aX(0), aX(b.x) - w / 2)), y = Math.min(aY(1) - h, Math.max(aY(0), aY(b.y) - h / 2));
+  return {x, y, w, h, tam, lin};
+}
+function dibujarGlobo(g, b, aX, aY){
+  g.save(); const c = cajaGlobo(g, b, aX, aY), cx = c.x + c.w / 2, cy = c.y + c.h / 2, px = aX(b.px), py = aY(b.py), r = c.tam * 0.5;
+  const caja = () => { g.beginPath(); g.moveTo(c.x + r, c.y); g.arcTo(c.x + c.w, c.y, c.x + c.w, c.y + c.h, r); g.arcTo(c.x + c.w, c.y + c.h, c.x, c.y + c.h, r); g.arcTo(c.x, c.y + c.h, c.x, c.y, r); g.arcTo(c.x, c.y, c.x + c.w, c.y, r); g.closePath(); };
+  const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy) || 1, an = Math.min(c.w, c.h) * 0.3, nx = -dy / d * an, ny = dx / d * an;
+  const pico = () => { g.beginPath(); g.moveTo(cx + nx, cy + ny); g.lineTo(px, py); g.lineTo(cx - nx, cy - ny); g.closePath(); };
+  const fuera = px < c.x || px > c.x + c.w || py < c.y || py > c.y + c.h;
+  g.lineJoin = 'round'; g.lineWidth = c.tam * 0.2; g.strokeStyle = '#1c1c1e'; g.fillStyle = '#fff';
+  if(fuera){ pico(); g.stroke(); } caja(); g.stroke();       // primero el borde y encima el blanco: queda una sola figura
+  if(fuera){ pico(); g.fill(); } caja(); g.fill();
+  g.fillStyle = '#1c1c1e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  c.lin.forEach((l, i) => g.fillText(l, cx, cy + (i - (c.lin.length - 1) / 2) * c.tam * 1.2, c.w - c.tam * 0.6));
+  g.restore();
+}
+function trazarMarca(g, m, aX, aY, base){ trazarLineas(g, m, aX, aY, base); if(m.globo) dibujarGlobo(g, m.globo, aX, aY); }
+function trazarLineas(g, m, aX, aY, base){   // base = ancho de la foto en pantalla o en el archivo
+  const p = m.pts || []; if(p.length < 2) return;
   const w = Math.max(1.2, base / 330 * (+m.grosor || 1.6));
   g.save(); g.lineJoin = 'round'; g.lineCap = 'butt';
   g.beginPath(); p.forEach((q, i) => i ? g.lineTo(aX(q[0]), aY(q[1])) : g.moveTo(aX(q[0]), aY(q[1])));
@@ -2208,15 +2320,30 @@ async function prepararMarcas(){
       urlsMarc[f.id] = {clave, url: URL.createObjectURL(b)}; cambio = true;
     } catch(e){ console.warn('marca', e); }
   }
+  for(const f of fotos.filter(f => secFoto(f) === 'croquis')){
+    const clave = urlDe(f); if(urlsGiro[f.id] && urlsGiro[f.id].clave === clave) continue;
+    try {
+      const img = await abrirImg(clave); if(img.naturalWidth <= img.naturalHeight) continue;      // si ya es vertical, llena la hoja sin girarlo
+      const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = img.naturalHeight; cv.height = img.naturalWidth;
+      g.translate(0, cv.height); g.rotate(-Math.PI / 2); g.drawImage(img, 0, 0);
+      const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); if(!b) continue;
+      if(urlsGiro[f.id]) URL.revokeObjectURL(urlsGiro[f.id].url);
+      urlsGiro[f.id] = {clave, url: URL.createObjectURL(b), w: cv.width, h: cv.height}; cambio = true;
+    } catch(e){ console.warn('croquis', e); }
+  }
   return cambio;
 }
-const E = {foto: null, img: null, pts: [], hist: [], k: 1, k0: 1, x: 0, y: 0, dedos: new Map(), arr: -1};
+const E = {foto: null, img: null, pts: [], hist: [], k: 1, k0: 1, x: 0, y: 0, dedos: new Map(), arr: -1, globo: null, glo: ''};     // glo = parte del globo que se está arrastrando: caja o punta
 const ecv = $('#marcaCv');
 const eX = x => E.x + x * E.img.naturalWidth * E.k, eY = y => E.y + y * E.img.naturalHeight * E.k;
 const ePos = e => { const r = ecv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const eNorm = (sx, sy) => [(sx - E.x) / (E.img.naturalWidth * E.k), (sy - E.y) / (E.img.naturalHeight * E.k)].map(v => Math.round(Math.min(1, Math.max(0, v)) * 1e5) / 1e5);
-const eMarca = () => ({pts: E.pts.map(p => p.slice()), color: $('#eColor').value, grosor: +$('#eGrosor').value, relleno: $('#eRelleno').checked});
-const eRecordar = () => { E.hist.push(E.pts.map(p => p.slice())); };
+const eMarca = () => ({pts: E.pts.map(p => p.slice()), color: $('#eColor').value, grosor: +$('#eGrosor').value, relleno: $('#eRelleno').checked, ...(E.globo ? {globo: {...E.globo}} : {})});
+const eRecordar = () => { E.hist.push({pts: E.pts.map(p => p.slice()), globo: E.globo && {...E.globo}}); };
+function eVerGlobo(){
+  $('#eGlobo').textContent = E.globo ? '💬 Quitar globo' : '💬 Agregar globo'; $('#eTxtCaja').hidden = !E.globo;
+  if(E.globo && $('#eTexto') !== document.activeElement) $('#eTexto').value = E.globo.t;
+}
 function ePintar(){
   if(!E.img || $('#panelMarca').hidden) return;
   const r = ecv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -2225,6 +2352,7 @@ function ePintar(){
   g.drawImage(E.img, E.x, E.y, E.img.naturalWidth * E.k, E.img.naturalHeight * E.k);
   trazarMarca(g, eMarca(), eX, eY, Math.min(E.img.naturalWidth * E.k, r.width * 1.5));
   E.pts.forEach((p, i) => { g.beginPath(); g.arc(eX(p[0]), eY(p[1]), i === E.arr ? 9 : 6, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#c8441a'; g.stroke(); });
+  if(E.globo){ g.beginPath(); g.arc(eX(E.globo.px), eY(E.globo.py), E.glo === 'punta' ? 10 : 7, 0, 7); g.fillStyle = '#f05a28'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
 }
 function eAjustar(){
   const r = ecv.getBoundingClientRect();
@@ -2241,7 +2369,7 @@ async function abrirMarca(id){
   const f = fotos.find(x => x.id === id); if(!f) return;
   const m = marcas[id] || {};
   try { E.img = await abrirImg(urlFoto(f)); } catch(e){ alert(e.message); return; }
-  E.foto = id; E.pts = (m.pts || []).map(p => p.slice()); E.hist = []; E.arr = -1; E.dedos.clear();
+  E.foto = id; E.pts = (m.pts || []).map(p => p.slice()); E.hist = []; E.arr = -1; E.glo = ''; E.globo = m.globo ? {...m.globo} : null; E.dedos.clear(); eVerGlobo();
   $('#eColor').value = m.color || '#ffe600'; $('#eGrosor').value = String(m.grosor || 1.6); $('#eRelleno').checked = !!m.relleno;
   $('#panelMarca').hidden = false; eAjustar(); ePintar();
 }
@@ -2261,11 +2389,16 @@ ecv.addEventListener('pointerdown', e => {
   e.preventDefault(); try { ecv.setPointerCapture(e.pointerId); } catch(_){}
   const [x, y] = ePos(e); E.dedos.set(e.pointerId, [x, y]);
   if(E.dedos.size === 1){
-    E.ini = [x, y]; E.movio = false; E.arr = -1;
+    E.ini = [x, y]; E.movio = false; E.arr = -1; E.glo = '';
     let mejor = e.pointerType === 'mouse' ? 11 : 22;
     E.pts.forEach((p, i) => { const d = Math.hypot(eX(p[0]) - x, eY(p[1]) - y); if(d < mejor){ mejor = d; E.arr = i; } });
+    if(E.globo){
+      const q = E.globo, dp = Math.hypot(eX(q.px) - x, eY(q.py) - y);
+      if(dp < mejor){ E.glo = 'punta'; E.arr = -1; E.desf = [eX(q.px) - x, eY(q.py) - y]; }
+      else if(E.arr < 0){ const b = cajaGlobo(ecv.getContext('2d'), q, eX, eY); if(x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h){ E.glo = 'caja'; E.desf = [b.x + b.w / 2 - x, b.y + b.h / 2 - y]; } }
+    }
     if(E.arr >= 0) E.desf = [eX(E.pts[E.arr][0]) - x, eY(E.pts[E.arr][1]) - y];
-  } else { E.arr = -1; E.movio = true; }
+  } else { E.arr = -1; E.glo = ''; E.movio = true; }
   ePintar();
 });
 ecv.addEventListener('pointermove', e => {
@@ -2277,15 +2410,16 @@ ecv.addEventListener('pointermove', e => {
     const m0 = med(antes), m1 = med(b); E.x += m1[0] - m0[0]; E.y += m1[1] - m0[1]; eZoom(lar(b) / lar(antes), m1[0], m1[1]); return;
   }
   if(!E.movio && Math.hypot(x - E.ini[0], y - E.ini[1]) < 6) return;
-  if(!E.movio){ E.movio = true; if(E.arr >= 0) eRecordar(); }
+  if(!E.movio){ E.movio = true; if(E.arr >= 0 || E.glo) eRecordar(); }
   if(E.arr >= 0) E.pts[E.arr] = eNorm(x + E.desf[0], y + E.desf[1]);
+  else if(E.glo){ const n = eNorm(x + E.desf[0], y + E.desf[1]); if(E.glo === 'punta'){ E.globo.px = n[0]; E.globo.py = n[1]; } else { E.globo.x = n[0]; E.globo.y = n[1]; } }
   else if(E.k > E.k0){ E.x += x - prev[0]; E.y += y - prev[1]; }
   ePintar();
 });
 const eSoltar = e => {
   if(!E.dedos.delete(e.pointerId) || !E.img) return;
-  if(!E.dedos.size && !E.movio && E.arr < 0 && e.type === 'pointerup') eToque(...ePos(e));
-  if(!E.dedos.size) E.arr = -1;
+  if(!E.dedos.size && !E.movio && E.arr < 0 && !E.glo && e.type === 'pointerup') eToque(...ePos(e));
+  if(!E.dedos.size){ E.arr = -1; E.glo = ''; }
   ePintar();
 };
 ecv.addEventListener('pointerup', eSoltar); ecv.addEventListener('pointercancel', eSoltar);
@@ -2293,14 +2427,24 @@ ecv.addEventListener('wheel', e => { if(!E.img) return; e.preventDefault(); eZoo
 const eCentro = f => { const r = ecv.getBoundingClientRect(); eZoom(f, r.width / 2, r.height / 2); };
 $('#eMas').addEventListener('click', () => eCentro(1.5));
 $('#eMenos').addEventListener('click', () => eCentro(1 / 1.5));
-$('#eDeshacer').addEventListener('click', () => { if(E.hist.length){ E.pts = E.hist.pop(); ePintar(); } });
+$('#eDeshacer').addEventListener('click', () => { if(E.hist.length){ const h = E.hist.pop(); E.pts = h.pts; E.globo = h.globo; eVerGlobo(); ePintar(); } });
+$('#eGlobo').addEventListener('click', () => {
+  eRecordar();
+  if(E.globo) E.globo = null;
+  else {   // señala el centro de lo marcado (o de la foto) y el cuadro queda arriba o abajo, donde haya campo
+    const n = E.pts.length, px = n ? E.pts.reduce((s, p) => s + p[0], 0) / n : 0.5, py = n ? E.pts.reduce((s, p) => s + p[1], 0) / n : 0.55;
+    E.globo = {t: 'Terreno', x: Math.min(0.85, Math.max(0.15, px)), y: py > 0.4 ? py - 0.3 : py + 0.3, px, py};
+  }
+  eVerGlobo(); ePintar();
+});
+$('#eTexto').addEventListener('input', () => { if(E.globo){ E.globo.t = $('#eTexto').value.trim(); ePintar(); } });
 $('#eBorrar').addEventListener('click', () => { if(E.pts.length){ eRecordar(); E.pts = []; ePintar(); } });
 ['#eColor', '#eGrosor', '#eRelleno'].forEach(s => $(s).addEventListener('change', ePintar));
 $('#eCerrar').addEventListener('click', cerrarMarca);
 $('#eGuardar').addEventListener('click', () => {
   const n = E.pts.length;
   if(n && n < 3){ alert('Marque al menos 3 esquinas del terreno.'); return; }
-  if(n) marcas[E.foto] = eMarca(); else delete marcas[E.foto];
+  if(n || E.globo) marcas[E.foto] = eMarca(); else delete marcas[E.foto];
   cerrarMarca(); pintarFotos(fotos); programarGuardado();
 });
 window.addEventListener('resize', () => { if(E.img){ eAjustar(); ePintar(); } });
@@ -2633,6 +2777,7 @@ function pintarLista(){
       <td class="acc">${verPapelera
         ? (puedeBorrar(x.autor) ? '<button type="button" class="add" data-acc="restaurar">Restaurar</button>' : '')
         : `<button type="button" class="add" data-acc="abrir">Abrir</button>
+           <button type="button" class="mini" data-acc="bajar">⬇ Descargar</button>
            <button type="button" class="mini" data-acc="dup">Duplicar</button>
            ${puedeBorrar(x.autor) ? '<button type="button" class="mini" data-acc="del">Eliminar</button>' : ''}`}</td></tr>`; }).join('')}
     </table>` : `<p class="hint">${verPapelera ? 'La papelera está vacía.' : (q ? 'Ningún informe coincide con la búsqueda.' : 'Esta carpeta está vacía.')}</p>`);
@@ -2658,6 +2803,7 @@ $('#tablaLista').addEventListener('click', async e => {
   e.target.disabled = true;
   try {
     if(acc === 'abrir'){ await abrirInforme(id); cerrarLista(); }
+    else if(acc === 'bajar'){ await abrirInforme(id); cerrarLista(); $('#panelBajar').hidden = false; }
     else if(acc === 'dup'){
       try { await abrirInforme(id, true); actualId = crypto.randomUUID(); autorActual = yo.id; } finally { abriendo = false; }
       fotoSec = {}; marcas = {}; pintarFotos([]);
@@ -2889,20 +3035,198 @@ async function crearDocx(){
   ], DOCX_MIME);
 }
 const esTelefono = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
-$('#bWord').addEventListener('click', async () => {
+/* ---------- PDF: se arma el archivo en el aparato, sin pasar por la impresión ---------- */
+// Se acomoda el informe en hojas carta fuera de la pantalla y se copia cada texto, cuadro e imagen a su sitio.
+const HOJA = {w: 816, h: 1056, mx: 71.8, my: 49.1};      // carta a 96 ppp, márgenes de 1.9 y 1.3 cm
+const ANCHO_L = '278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584'.split(',').map(Number);
+const ANCHO_N = '278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584'.split(',').map(Number);
+const ANCHO_X = {'²': 333, '³': 333, '°': 400, 'º': 365, 'ª': 370, '·': 278, '•': 350, '–': 556, '—': 1000, '…': 1000, '“': 333, '”': 333, '‘': 222, '’': 222, '¿': 611, '¡': 333, '×': 584, '±': 584, '½': 834, '¼': 834, '«': 556, '»': 556};
+const WIN = {'€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '™': 153};
+const aWin = t => [...String(t).replace(/[−‐‑]/g, m => m === '−' ? '–' : '-').replace(/[′]/g, "'").replace(/[″]/g, '"').normalize('NFC')].map(ch => {
+  const c = ch.codePointAt(0); if((c >= 32 && c < 127) || (c > 160 && c < 256) || WIN[ch]) return ch;
+  const b = ch.normalize('NFD')[0]; return b.charCodeAt(0) < 127 && b.charCodeAt(0) >= 32 ? b : '';
+}).join('');
+const anchoTxt = (t, b) => [...t].reduce((s, ch) => { const x = ANCHO_X[ch], c = (x ? 'n' : ch.normalize('NFD')[0]).charCodeAt(0); return s + (x || (b ? ANCHO_N : ANCHO_L)[c - 32] || 556); }, 0) / 1000;
+async function armarHojas(){
+  await prepararMarcas(); const agua = await hacerMarca();
+  const caja = document.createElement('div'); caja.className = 'rep hojaPdf'; caja.setAttribute('aria-hidden', 'true');
+  caja.style.cssText = `position:absolute;left:-12000px;top:0;width:${HOJA.w - 2 * HOJA.mx}px;line-height:1.18`;
+  caja.innerHTML = informe().split(SALTO).map(h => `<div style="display:flow-root">${h}</div>`).join('');
+  caja.querySelectorAll('table[data-cols]').forEach(t => {     // los mismos anchos que en el Word
+    t.style.tableLayout = 'fixed'; if(t.querySelector('colgroup')) return;
+    const c = t.dataset.cols.split(',').map(Number), s = c.reduce((a, b) => a + b, 0);
+    t.insertAdjacentHTML('afterbegin', '<colgroup>' + c.map(p => `<col style="width:${p / s * 100}%">`).join('') + '</colgroup>');
+  });
+  document.body.appendChild(caja);
+  const imgs = new Map(), hojas = [], alto = HOJA.h - 2 * HOJA.my;
+  const tomarImg = async (src, w, foto) => {      // foto = sin transparencia, va en JPG
+    const clave = src.length > 300 ? src.length + src.slice(-80) + Math.round(w) : src + Math.round(w); if(imgs.has(clave)) return clave;
+    const im = await abrirImg(src), k = Math.min(1, w * 2.6 / im.naturalWidth), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const g = cv.getContext('2d'); if(foto){ g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); } g.drawImage(im, 0, 0, cv.width, cv.height);
+    imgs.set(clave, {cv, foto}); return clave;
+  };
   try {
-    estado('Preparando Word…');
-    const blob = await crearDocx(), nombre = nombreArchivo('.docx');
-    const archivo = new File([blob], nombre, {type: DOCX_MIME});
-    if(esTelefono() && navigator.canShare && navigator.canShare({files: [archivo]})){
-      try { await navigator.share({files: [archivo], title: nombre}); estado('Word listo ✓'); return; }
-      catch(e){ if(e.name === 'AbortError'){ estado(''); return; } }   // si no se pudo compartir, se descarga
+    await Promise.all([...caja.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    const claveAgua = agua ? await tomarImg(agua.data, 340, false) : '';
+    for(const sec of caja.children){
+      const y0 = sec.getBoundingClientRect().top, x0 = sec.getBoundingClientRect().left, uni = [];       // unidades que no se parten
+      for(const el of sec.children){
+        if(el.tagName !== 'TABLE'){ uni.push({els: [el], pega: false}); continue; }
+        const filas = [...el.rows]; let i = 0;
+        while(i < filas.length){
+          let fin = i; for(let j = i; j <= fin; j++) for(const c of filas[j].cells) fin = Math.max(fin, Math.min(filas.length - 1, j + (c.rowSpan || 1) - 1));
+          const g = filas.slice(i, fin + 1); uni.push({els: g, pega: !!g[0].querySelector('th.bar') || /gris|sub|gr/.test(g[0].className)}); i = fin + 1;
+        }
+      }
+      uni.forEach(u => { u.y1 = u.els[0].getBoundingClientRect().top - y0; u.y2 = u.els[u.els.length - 1].getBoundingClientRect().bottom - y0; });
+      const cortes = [[]]; let ini = 0;
+      uni.forEach((u, i) => {
+        let act = cortes[cortes.length - 1];
+        if(act.length && u.y2 - ini > alto + 1){
+          const nueva = [u]; while(act.length > 1 && act[act.length - 1].pega) nueva.unshift(act.pop());
+          cortes.push(nueva); ini = nueva[0].y1;
+        } else act.push(u);
+      });
+      for(const us of cortes.filter(c => c.length)){
+        const dy = HOJA.my - (us[0] === uni[0] ? 0 : us[0].y1) - y0, dx = HOJA.mx - x0, fondo = [], rayas = [], ops = [];
+        const R = r => ({x: r.left + dx, y: r.top + dy, w: r.width, h: r.height});
+        const visible = c => c && c !== 'transparent' && !/rgba\(.*, 0\)$/.test(c);
+        const borde = (el, r, soloImg) => {
+          const s = getComputedStyle(el), L = (l, x, y, w, h) => { const g = parseFloat(s['border' + l + 'Width']); if(g && s['border' + l + 'Style'] !== 'none') rayas.push({k: 'r', x: w ? x : x - (soloImg ? 0 : g / 2), y: h ? y : y - (soloImg ? 0 : g / 2), w: w || g, h: h || g, c: s['border' + l + 'Color']}); };
+          const gb = parseFloat(s.borderBottomWidth) || 0, gr = parseFloat(s.borderRightWidth) || 0;
+          L('Top', r.x, r.y, r.w, 0); L('Left', r.x, r.y, 0, r.h); L('Bottom', r.x, r.y + r.h - (soloImg ? gb : 0), r.w, 0); L('Right', r.x + r.w - (soloImg ? gr : 0), r.y, 0, r.h);
+        };
+        const textos = el => {
+          const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
+          for(let n; (n = tw.nextNode());){
+            if(!n.data.trim()) continue;
+            const p = n.parentElement, s = getComputedStyle(p), base = {k: 't', z: parseFloat(s.fontSize), b: (+s.fontWeight || 400) >= 600, i: s.fontStyle === 'italic', c: s.color, j: s.textAlign === 'justify'};
+            let linea = null; const poner = (t, r) => {
+              if(!r.width) return; const q = R(r);
+              if(/^[■□●]$/.test(t)){ ops.push({k: t === '●' ? 'o' : (t === '■' ? 'q' : 'v'), x: q.x + q.w / 2, y: q.y + q.h * 0.54, z: base.z * (t === '●' ? 0.3 : 0.52), c: s.color}); linea = null; return; }
+              if(linea && Math.abs(linea.y0 - q.y) < 2 && q.x >= linea.x + linea.w - 1){ linea.s += (linea.pega ? '' : ' ') + t; linea.w = q.x + q.w - linea.x; }
+              else ops.push(linea = {...base, x: q.x, y0: q.y, y: q.y + q.h * 0.81, w: q.w, s: t});
+            };
+            for(const m of n.data.matchAll(/\S+/g)){
+              rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const rs = rg.getClientRects();
+              if(rs.length < 2){ if(linea) linea.pega = false; if(rs[0]) poner(m[0], rs[0]); continue; }
+              for(let i = 0; i < m[0].length; i++){ rg.setStart(n, m.index + i); rg.setEnd(n, m.index + i + 1); const r = rg.getClientRects()[0]; if(linea) linea.pega = i > 0; if(r) poner(m[0][i], r); }      // palabra partida en dos renglones
+            }
+          }
+        };
+        for(const u of us) for(const el of u.els){
+          const celdas = el.tagName === 'TR' ? [...el.cells] : [el];
+          for(const c of celdas){
+            const r = R(c.getBoundingClientRect()), s = getComputedStyle(c), bg = visible(s.backgroundColor) ? s.backgroundColor : (el !== c ? getComputedStyle(el).backgroundColor : '');
+            if(visible(bg)) fondo.push({k: 'r', x: r.x, y: r.y, w: r.w, h: r.h, c: bg});
+            borde(c, r, el === c);
+            for(const im of c.querySelectorAll('img')){
+              const q = R(im.getBoundingClientRect()), g = parseFloat(getComputedStyle(im).borderTopWidth) || 0, src = im.getAttribute('src') || ''; if(!src || !q.w) continue;
+              ops.push({k: 'i', x: q.x + g, y: q.y + g, w: q.w - 2 * g, h: q.h - 2 * g, m: await tomarImg(src, q.w, !src.startsWith('data:'))}); if(g) borde(im, q, true);
+            }
+            textos(c);
+          }
+        }
+        const an = (HOJA.w - 2 * HOJA.mx) * 0.72;
+        hojas.push([...(agua ? [{k: 'i', x: (HOJA.w - an) / 2, y: (HOJA.h - an * agua.h / agua.w) / 2, w: an, h: an * agua.h / agua.w, m: claveAgua}] : []), ...fondo, ...rayas, ...ops]);
+      }
     }
-    descargar(nombre, [blob], DOCX_MIME);
-    estado('Word descargado ✓');
-  } catch(e){ estado(''); alert('No se pudo crear el Word: ' + msgError(e)); }
+  } finally { caja.remove(); }
+  return {hojas, imgs};
+}
+const rgb = c => (/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c) || [0, 0, 0, 0]).slice(1, 4).map(Number);
+async function comprimirFlujo(u8){
+  if(!window.CompressionStream) return null;
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+}
+async function crearPdf(){
+  const {hojas, imgs} = await armarHojas(), enc = new TextEncoder(), partes = [], pos = []; let off = 0;
+  const latin = t => Uint8Array.from([...t], ch => WIN[ch] || ch.charCodeAt(0));
+  const echar = x => { const u = typeof x === 'string' ? latin(x) : x; partes.push(u); off += u.length; };
+  const obj = (n, dic, datos) => { pos[n] = off; echar(`${n} 0 obj\n${dic}`); if(datos){ echar('\nstream\n'); echar(datos); echar('\nendstream'); } echar('\nendobj\n'); };
+  const flujo = async (n, dic, datos) => { const z = await comprimirFlujo(datos); obj(n, `<<${dic}/Length ${(z || datos).length}${z ? '/Filter/FlateDecode' : ''}>>`, z || datos); };
+  const N = x => (+x.toFixed(2)).toString(), X = x => N(x * 0.75), Y = y => N((HOJA.h - y) * 0.75), C = c => rgb(c).map(v => +(v / 255).toFixed(3)).join(' ');
+  let sig = 8; const nImg = new Map();
+  echar('%PDF-1.4\n%âãÏÓ\n');
+  ['Helvetica', 'Helvetica-Bold', 'Helvetica-Oblique', 'Helvetica-BoldOblique'].forEach((f, i) => obj(3 + i, `<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`));
+  const jpg = new Map(await Promise.all([...imgs].filter(([, v]) => v.foto).map(async ([k, v]) => [k, new Uint8Array(await (await new Promise(r => v.cv.toBlob(r, 'image/jpeg', 0.86))).arrayBuffer())])));   // todas a la vez: una por una tarda mucho
+  for(const [clave, {cv, foto}] of imgs){
+    const n = sig++, w = cv.width, h = cv.height, dic = `/Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8`; nImg.set(clave, n);
+    if(foto){ const b = jpg.get(clave); obj(n, `<<${dic}/Filter/DCTDecode/Length ${b.length}>>`, b); continue; }
+    const a = cv.getContext('2d').getImageData(0, 0, w, h).data, c3 = new Uint8Array(w * h * 3), al = new Uint8Array(w * h);
+    for(let i = 0, j = 0; i < a.length; i += 4, j++){ c3[j * 3] = a[i]; c3[j * 3 + 1] = a[i + 1]; c3[j * 3 + 2] = a[i + 2]; al[j] = a[i + 3]; }
+    const m = sig++; await flujo(m, `/Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceGray/BitsPerComponent 8`, al); await flujo(n, `${dic}/SMask ${m} 0 R`, c3);
+  }
+  const pags = [];
+  for(const ops of hojas){
+    let s = '';
+    for(const o of ops){
+      if(o.k === 'r') s += `${C(o.c)} rg ${X(o.x)} ${Y(o.y + o.h)} ${X(o.w)} ${X(o.h)} re f\n`;
+      else if(o.k === 'i') s += `q ${X(o.w)} 0 0 ${X(o.h)} ${X(o.x)} ${Y(o.y + o.h)} cm /I${nImg.get(o.m)} Do Q\n`;
+      else if(o.k === 'q' || o.k === 'v') s += `${C(o.c)} rg ${C(o.c)} RG .6 w ${X(o.x - o.z / 2)} ${Y(o.y + o.z / 2)} ${X(o.z)} ${X(o.z)} re ${o.k === 'q' ? 'B' : 'S'}\n`;
+      else if(o.k === 'o'){ const r = o.z, q = r * 0.5523; s += `${C(o.c)} rg ${X(o.x + r)} ${Y(o.y)} m ${X(o.x + r)} ${Y(o.y + q)} ${X(o.x + q)} ${Y(o.y + r)} ${X(o.x)} ${Y(o.y + r)} c ${X(o.x - q)} ${Y(o.y + r)} ${X(o.x - r)} ${Y(o.y + q)} ${X(o.x - r)} ${Y(o.y)} c ${X(o.x - r)} ${Y(o.y - q)} ${X(o.x - q)} ${Y(o.y - r)} ${X(o.x)} ${Y(o.y - r)} c ${X(o.x + q)} ${Y(o.y - r)} ${X(o.x + r)} ${Y(o.y - q)} ${X(o.x + r)} ${Y(o.y)} c f\n`; }
+      else if(o.k === 't'){
+        const t = aWin(o.s); if(!t) continue; const nat = anchoTxt(t, o.b) * o.z, esp = (t.match(/ /g) || []).length, just = o.j && esp;
+        s += `BT /F${1 + (o.b ? 1 : 0) + (o.i ? 2 : 0)} ${X(o.z)} Tf ${C(o.c)} rg ${just ? 100 : N(Math.min(130, Math.max(70, o.w / nat * 100)))} Tz ${just ? N((o.w - nat) / esp * 0.75) : 0} Tw ${X(o.x)} ${Y(o.y)} Td (${t.replace(/[\\()]/g, '\\$&')}) Tj ET\n`;
+      }
+    }
+    const c = sig++, p = sig++, usa = [...new Set(ops.filter(o => o.k === 'i').map(o => nImg.get(o.m)))];
+    await flujo(c, '', latin(s));
+    obj(p, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents ${c} 0 R/Resources<</Font<</F1 3 0 R/F2 4 0 R/F3 5 0 R/F4 6 0 R>>/XObject<<${usa.map(n => `/I${n} ${n} 0 R`).join('')}>>>>>>`); pags.push(p);
+  }
+  const hex = t => '<FEFF' + [...Array(t.length)].map((_, i) => t.charCodeAt(i).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  obj(7, `<</Title${hex(nombreArchivo('').trim())}/Producer${hex('Avalúos Grupo Orsa')}>>`);
+  obj(1, '<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</DisplayDocTitle true>>>>');
+  obj(2, `<</Type/Pages/Count ${pags.length}/Kids[${pags.map(p => p + ' 0 R').join(' ')}]>>`);
+  const x = off; let tabla = `xref\n0 ${sig}\n0000000000 65535 f \n`; for(let i = 1; i < sig; i++) tabla += String(pos[i]).padStart(10, '0') + ' 00000 n \n';
+  echar(`${tabla}trailer\n<</Size ${sig}/Root 1 0 R/Info 7 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return {blob: new Blob(partes, {type: 'application/pdf'}), hojas, imgs};
+}
+/* visor: en la computadora, el lector de PDF del navegador; en el teléfono se dibujan las mismas hojas */
+function pintarHoja(cv, ops, imgs){
+  const g = cv.getContext('2d'), k = cv.width / HOJA.w; g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, 0, 0);
+  for(const o of ops){
+    g.fillStyle = g.strokeStyle = o.c || '#000';
+    if(o.k === 'r') g.fillRect(o.x, o.y, o.w, o.h);
+    else if(o.k === 'i') g.drawImage(imgs.get(o.m).cv, o.x, o.y, o.w, o.h);
+    else if(o.k === 'o'){ g.beginPath(); g.arc(o.x, o.y, o.z, 0, 7); g.fill(); }
+    else if(o.k === 'q' || o.k === 'v'){ g.lineWidth = 0.8; g.strokeRect(o.x - o.z / 2, o.y - o.z / 2, o.z, o.z); if(o.k === 'q') g.fillRect(o.x - o.z / 2, o.y - o.z / 2, o.z, o.z); }
+    else { g.font = `${o.i ? 'italic ' : ''}${o.b ? 'bold ' : ''}${o.z}px Arial, Helvetica, sans-serif`; const n = g.measureText(o.s).width || 1; g.save(); g.translate(o.x, o.y); g.scale(o.w / n, 1); g.fillText(o.s, 0, 0); g.restore(); }
+  }
+}
+let pdfAct = null;
+const lectorPropio = () => !esTelefono() && navigator.pdfViewerEnabled !== false;
+async function verPdf(){
+  if(tipoInf == null && !actualId) return;
+  estado('Preparando PDF…'); const b = $('#bPdf'); b.disabled = true;
+  try {
+    const r = await crearPdf(); cerrarPdf(); pdfAct = {blob: r.blob, nombre: nombreArchivo('.pdf'), url: URL.createObjectURL(r.blob)};
+    const v = $('#vHojas'); v.innerHTML = ''; $('#vTit').textContent = `PDF · ${r.hojas.length} hoja${r.hojas.length > 1 ? 's' : ''}`;
+    $('#vCompartir').hidden = !(navigator.canShare && navigator.canShare({files: [new File([r.blob], pdfAct.nombre, {type: 'application/pdf'})]}));
+    $('#panelPdf').hidden = false;
+    if(lectorPropio()){ const f = document.createElement('iframe'); f.title = 'PDF del informe'; f.src = pdfAct.url; v.appendChild(f); }
+    else { const w = Math.min(1240, Math.round(v.clientWidth * Math.min(3, (window.devicePixelRatio || 1) * 1.3))); r.hojas.forEach((ops, i) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = Math.round(w * HOJA.h / HOJA.w); cv.setAttribute('aria-label', 'Hoja ' + (i + 1)); v.appendChild(cv); pintarHoja(cv, ops, r.imgs); }); }
+    estado('');
+  } catch(e){ estado(''); console.error(e); alert('No se pudo crear el PDF: ' + msgError(e)); }
+  finally { b.disabled = false; }
+}
+function cerrarPdf(){ $('#panelPdf').hidden = true; $('#vHojas').innerHTML = ''; if(pdfAct){ const u = pdfAct.url; pdfAct = null; setTimeout(() => URL.revokeObjectURL(u), 1000); } }
+$('#bPdf').addEventListener('click', verPdf);
+$('#vCerrar').addEventListener('click', cerrarPdf);
+$('#vBajar').addEventListener('click', () => { descargar(pdfAct.nombre, [pdfAct.blob], 'application/pdf'); avisoCorto('PDF descargado ✓'); });
+$('#vCompartir').addEventListener('click', async () => { try { await navigator.share({files: [new File([pdfAct.blob], pdfAct.nombre, {type: 'application/pdf'})], title: pdfAct.nombre}); } catch(e){ if(e.name !== 'AbortError') alert('No se pudo compartir. Use «Descargar».'); } });
+/* descargar: cada quien elige PDF o Word y lo guarda en su aparato */
+$('#bDescargar').addEventListener('click', () => { $('#panelBajar').hidden = false; });
+$('#panelBajar').addEventListener('click', async e => {
+  if(e.target.id === 'panelBajar' || e.target.id === 'bCerrarB'){ $('#panelBajar').hidden = true; return; }
+  const b = e.target.closest('[data-baja]'); if(!b) return;
+  $('#panelBajar').hidden = true; const pdf = b.dataset.baja === 'pdf'; estado(`Preparando ${pdf ? 'PDF' : 'Word'}…`);
+  try {
+    descargar(nombreArchivo(pdf ? '.pdf' : '.docx'), [pdf ? (await crearPdf()).blob : await crearDocx()], pdf ? 'application/pdf' : DOCX_MIME);
+    estado(`${pdf ? 'PDF' : 'Word'} descargado ✓`); avisoCorto('Guardado en «Descargas».');
+  } catch(er){ estado(''); console.error(er); alert('No se pudo descargar: ' + msgError(er)); }
 });
-$('#bPdf').addEventListener('click', async () => { await prepararMarcas(); await hacerMarca(); $('#rep').innerHTML = informe(); window.print(); });
 $('#bNuevo').addEventListener('click', async () => { const t = await elegirTipo(); if(t) await nuevoInforme(t); });
 $('#bEjemplo').addEventListener('click', async () => {
   $('#menu').open = false;
@@ -2937,7 +3261,7 @@ const EJEMPLO = {
     matTechos:'Estructura de canaleta de acero y cubierta de lámina de aluzinc', matPuertas:'Tambor de madera', matVentanas:'Vidrio y aluminio tipo francesa',
     matPortones:'Metálicos', matBalcones:'Hierro', matBanos:'Sanitarios y lavamanos; enchape de paredes de cerámica', matPintura:'Pintura en paredes repelladas y pulidas',
     matHidro:'Tuberías, sanitarios, lavamanos, pilas y drenajes.', matElec:'Cableado, tomacorrientes y luminarias.',
-    sAgua:true, sInternet:true, sPavimentada:true, sTel:true, sLuz:true, sAlcant:true,
+    sAgua:true, sInternet:true, sPavimentada:true, sTel:true, sLuz:true, sAlcant:true, nFosa:true, nTerraceria:true, nCisterna:true,
     condGeneral:'Buena', mantenimiento:'Frecuente', fisuras:'No', grietas:'No', edad:'12', vidaUtil:'60',
     zona:'', precioV2:'1500',
     comentarios:'Datos de ejemplo para probar el programa.\nLa vivienda se encuentra habitada por sus propietarios.'},
@@ -3139,7 +3463,11 @@ async function hacerMarca(){
   else if(marcaDe !== logo.data){
     const img = new Image(); img.src = logo.data; await img.decode();
     const w = 900, h = Math.round(w * img.naturalHeight / img.naturalWidth), cv = document.createElement('canvas');
-    cv.width = w; cv.height = h; let g = cv.getContext('2d'); g.globalAlpha = 0.11; g.drawImage(img, 0, 0, w, h);
+    cv.width = w; cv.height = h; let g = cv.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    // el naranja va más fuerte que el negro: con la misma transparencia la impresora saca los dos grises
+    const px = g.getImageData(0, 0, w, h), a = px.data;
+    for(let i = 0; i < a.length; i += 4){ const mx = Math.max(a[i], a[i + 1], a[i + 2]), color = mx > 60 ? (mx - Math.min(a[i], a[i + 1], a[i + 2])) / mx : 0; a[i + 3] = Math.round(a[i + 3] * (0.15 + 0.2 * color)); }
+    g.putImageData(px, 0, 0);
     const p = document.createElement('canvas'); p.width = w; p.height = Math.max(h, 1300); g = p.getContext('2d'); g.drawImage(cv, 0, (p.height - h) / 2);
     marca = {data: cv.toDataURL('image/png'), hoja: p.toDataURL('image/png'), w, h}; marcaDe = logo.data;
   }
@@ -3298,7 +3626,7 @@ async function abrirUsuarios(){
       <label>Tratamiento<select data-uk="tratamiento">${TRATOS.map(t => `<option value="${t}"${t === (u.tratamiento || '') ? ' selected' : ''}>${t || '(ninguno)'}</option>`).join('')}</select></label>
       <button type="button" class="add" data-uguardar>Guardar</button>
       <small class="hint">${u.correo ? `<button type="button" class="link" data-uclave>Olvidó su contraseña</button><br>` : ''}${esc(u.correo || '')}${u.es_admin ? ' · administrador' : ''} · Verá: <b data-uver>${esc(saludo(u))}</b></small>
-      ${hayFirmas ? `<label class="chk firm"><input type="checkbox" data-ufirma${u.id === firmante ? ' checked' : ''}> ✍️ Firma los informes (solo una persona)</label>` : ''}
+      ${hayFirmas ? `<label class="chk firm"><input type="checkbox" data-ufirma${u.id === firmante ? ' checked' : ''}> ✍️ Es el ingeniero que firma (solo una persona)</label>` : ''}
       ${u.id === yo.id ? '' : `<label class="chk"><input type="checkbox" data-uk="activo"${u.activo === false ? '' : ' checked'}> Puede entrar</label>`}
     </div>`).join('');
 }
@@ -3309,7 +3637,7 @@ $('#uLista').addEventListener('input', e => {
 $('#uLista').addEventListener('change', async e => {
   if(!e.target.hasAttribute('data-ufirma')) return;
   const id = e.target.closest('.usu').dataset.u, pone = e.target.checked, nom = perfiles[id] || 'esta persona';
-  if(!confirm(pone ? `¿${nom} será la única persona que saca informes con la firma y los sellos, y la única que puede cambiar los datos de la empresa y del ingeniero?` : `¿Quitarle la firma a ${nom}? Nadie podrá sacar informes firmados hasta que elija a otra persona.`)){ e.target.checked = !pone; return; }
+  if(!confirm(pone ? `¿${nom} será la única persona que puede cambiar los datos de la empresa y del ingeniero, la firma y los sellos?` : `¿Quitarle la firma a ${nom}? Nadie podrá sacar informes firmados hasta que elija a otra persona.`)){ e.target.checked = !pone; return; }
   const {error} = await sb.rpc('poner_firmante', {p_usuario: pone ? id : null});
   if(error){ alert('No se pudo cambiar: ' + msgError(error)); e.target.checked = !pone; return; }
   await traerFirma(); pintarCfg(); actualizar();
