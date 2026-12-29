@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet. Cambia VERSION al publicar cambios.
-const VERSION = 'avaluos-v18';
+const VERSION = 'avaluos-v19';
 const BASE = [
   './', 'index.html', 'config.js', 'logo.png', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
@@ -20,9 +20,13 @@ self.addEventListener('fetch', e => {
   if(req.method !== 'GET' || url.hostname.endsWith('supabase.co')) return;   // datos: siempre en línea
   const esPagina = req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('config.js');
   if(esPagina){
-    // primero internet (para recibir actualizaciones), si no hay, la copia guardada
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSION).then(k => k.put(req, c)); return r; })
-      .catch(() => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('index.html'))));
+    // primero internet (para recibir actualizaciones); si no contesta en 4 segundos, la copia guardada
+    const copia = () => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('index.html'));
+    const red = fetch(req).then(r => { if(r.ok){ const c = r.clone(); caches.open(VERSION).then(k => k.put(req, c)); } return r; });
+    e.respondWith(new Promise((ok, mal) => {
+      const t = setTimeout(() => copia().then(r => { if(r) ok(r); }), 4000);
+      red.then(r => { clearTimeout(t); ok(r); }, x => { clearTimeout(t); copia().then(r => r ? ok(r) : mal(x)); });
+    }));
   } else {
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
       if(res.ok && (url.origin === location.origin || url.hostname === 'cdn.jsdelivr.net')){ const c = res.clone(); caches.open(VERSION).then(k => k.put(req, c)); }

@@ -276,9 +276,9 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 .rep .naranja{color:#e0661e;font-weight:bold}
 .rep p.portada{text-align:center;margin:8px 0 6px}
 .rep p.portada img{max-width:100%;height:auto;border:3px solid #a0a0a0}
-.rep table.pie td{background:#4a4d53;color:#fff;border:none;font-size:8pt;text-align:center;padding:1px 6px}
+.rep table.pie td{background:#4a4d53;color:#fff;border:none;font-size:calc(8pt + 2pt*var(--g,0));text-align:center;padding:1px 6px}
 .rep table.pie tr:first-child td{border-top:4px solid #e8711c;padding-top:5px}
-.rep table.pie td.pt{font-weight:bold;font-size:9pt}
+.rep table.pie td.pt{font-weight:bold;font-size:calc(9pt + 2pt*var(--g,0))}
 .rep table.pie td.pf{font-weight:bold;padding:5px 6px}
 /* fotos */
 /* informe de avance de obra */
@@ -533,6 +533,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <label>Longitud<input data-k="lon" placeholder="86°33'04.6&quot;W"></label>
   <div class="full"><button type="button" class="fb" id="bGps">📍 Usar mi ubicación actual</button></div>
   <div class="full"><span class="lbl">Croquis de ubicación (márquelo en el mapa o suba una captura)</span><div class="fsec" data-sec="croquis" data-txt="Agregar croquis"></div></div>
+  <div class="full"><span class="lbl">Plano del levantamiento topográfico (opcional: si no hay, no sale en el informe)</span><div class="fsec" data-sec="plano" data-txt="Tomar foto del plano"></div></div>
   <label>Tipo de propiedad<input data-esp="tipoBien" list="lTipoBien" placeholder="Residencial, Comercial…"></label>
   <label>Urbana o rural<select data-k="zonaUR"><option>Urbana</option><option>Rural</option></select></label>
   <label>Tipo de ocupación<input data-k="ocupacion" list="lOcup" placeholder="Vivienda, tienda…"></label>
@@ -808,7 +809,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 <details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
@@ -901,7 +902,28 @@ const DEFAULTS = {encabezado:'INFORME DE AVALÚO', unidadTerreno:'m2', unidadEnc
 
 /* ---------- nube (Supabase) ---------- */
 const NUBE = window.AVALUOS_NUBE || {};
+// Con mala señal el teléfono dice que hay internet pero nada responde. «senal» indica si la nube contesta de verdad.
+let senal = true;
+const tope = (p, ms, si) => new Promise((ok, mal) => { const t = setTimeout(() => ok(si), ms); Promise.resolve(p).then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); mal(e); }); });
+const SIN_RED = {data: null, error: {message: 'Failed to fetch'}};
+const esDeRed = e => /Failed to fetch|NetworkError|Load failed|network|abort/i.test((e && e.message) || String(e || ''));
+async function pedir(u, o = {}){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), /\/storage\//.test(String(u.url || u)) ? 180000 : (senal ? 25000 : 12000));
+  if(o.signal) o.signal.addEventListener('abort', () => c.abort());
+  try {
+    const r = await fetch(u, {...o, signal: c.signal}), cuerpo = await r.arrayBuffer();
+    return new Response([101, 204, 205, 304].includes(r.status) ? null : cuerpo, {status: r.status, statusText: r.statusText, headers: r.headers});
+  } catch(e){
+    if(!(o.signal && o.signal.aborted)) senal = false;
+    throw new TypeError('Failed to fetch');
+  } finally { clearTimeout(t); }
+}
+// La sesión que quedó guardada en el aparato, aunque su permiso haya vencido (se renueva sola al volver la señal)
+function sesionGuardada(){
+  try { const s = JSON.parse(localStorage.getItem('sb-' + new URL(NUBE.url).hostname.split('.')[0] + '-auth-token')); return s && s.refresh_token && s.user ? s : null; } catch(e){ return null; }
+}
 const sb = window.supabase.createClient(NUBE.url, NUBE.clave, {
+  global: {fetch: pedir},
   auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}
 });
 const HASH = new URLSearchParams(location.hash.slice(1));
@@ -912,10 +934,10 @@ let lista = [], verPapelera = false, yo = null, perfiles = {}, fotos = [], urlsF
 let fotoSec = {};   // id de foto -> sección: fachada, terreno, construccion, entorno, amb:<id del ambiente>; sin sección = otras
 
 function estado(t){ $('#estado').textContent = t; }
-const enLinea = () => navigator.onLine;
+const enLinea = () => navigator.onLine && senal;
 function msgError(e){
   const m = (e && (e.message || e.error_description)) || String(e);
-  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'No hay conexión a internet.';
+  if(/Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'No hay señal de internet. Acérquese a un lugar con señal e intente otra vez.';
   if(/rate limit/i.test(m)) return 'Se enviaron demasiados correos. Espere una hora e inténtelo de nuevo.';
   if(/not confirmed/i.test(m)) return 'Tu correo no está confirmado. Pide al administrador que lo confirme.';
   if(/should be different/i.test(m)) return 'La contraseña nueva debe ser distinta de la anterior.';
@@ -1280,15 +1302,13 @@ function encaje(f, maxW, maxH){
 }
 // la que se eligió con ⭐ (fotoSec.portada = id de la foto) ; mientras no se elija, la portada sale sin foto
 function fotoPortada(){ return fotos.find(f => f.id === fotoSec.portada); }
-function portadaFoto(maxH){
-  const f = fotoPortada();
-  if(!f) return '';
-  const {w, h} = encaje(f, 520, maxH);
-  return `<p class="portada"><img src="${urlDe(f)}" width="${w}" height="${h}" alt="Fachada"></p>`;
-}
 const SELLOS = [['selloEmp', 'Sello de la empresa'], ['firma', 'Firma'], ['selloIng', 'Sello del ingeniero']];
 /* La firma y los sellos están en la tabla «firmas»: los usa todo el equipo y solo los cambia el ingeniero */
 let sellos = {}, firmante = null, puestos = [], hayFirmas = false;
+async function firmaGuardada(){
+  const g = await DB.get('varios', 'firma:' + yo.id);
+  if(g){ hayFirmas = true; firmante = g.firmante; puestos = g.puestos; sellos = g.sellos || {}; }
+}
 async function traerFirma(){
   const clave = 'firma:' + yo.id;
   if(enLinea()) try {
@@ -1301,8 +1321,7 @@ async function traerFirma(){
       return;
     }
   } catch(e){ console.warn('firma', e); }
-  const g = await DB.get('varios', clave);
-  if(g){ firmante = g.firmante; puestos = g.puestos; sellos = g.sellos || {}; }
+  await firmaGuardada();
 }
 function sellosHTML(d, alto, ancho){
   if(!d.conFirma) return '';
@@ -1333,23 +1352,41 @@ function portada(d){
   const serv = String(config.servicios || 'Avalúos • Ingeniería • Construcción').split('•').map(s => s.trim()).filter(Boolean);
   const ubic = [d.direccion, d.municipio].filter(Boolean).join(', ');
   const cnbs = [d.valCnbs ? 'CNBS No. ' + esc(d.valCnbs) : '', d.valColeg ? 'CICH No. ' + esc(d.valColeg) : ''].filter(Boolean).join(' - ');
-  const sellos = sellosHTML(d, 70, 315);
+  const hacer = (g, aire, foto) => {        // g: 0 = letra normal, 1 = letra grande; aire = espacio que se reparte entre las partes
+  const z = (a, b) => (a + (b - a) * g).toFixed(1), A = aire / 13, m = (x, y) => (x + A * y).toFixed(1), sellos = sellosHTML(d, 70 + 30 * g, 315);
+  const cl = `class="cl" style="font-size:${z(8, 10.5)}pt;padding-top:${m(5, 0.5)}px"`, cv = `class="cv" style="font-size:${z(11, 14)}pt;padding-bottom:${m(3, 0.5)}px"`;
   return `<table class="barra" data-cols="85,15"><tr data-h="7"><td class="b1"></td><td class="b2"></td></tr></table>
-${logoHTML(78)}
-<p class="eslogan">${esc(e.eslogan)}</p>
-<p class="tit">INFORME<br>DE AVALÚO</p>
-<p class="subt">INFORME TÉCNICO DE VALORACIÓN DE BIENES INMUEBLES</p>
-<p class="servicios">${serv.map(esc).join(' &nbsp;<span class="pto">●</span>&nbsp; ')}</p>
+${logoHTML(78 + 72 * g).replace('class="logo"', `class="logo" style="margin-top:${m(12, 2)}px"`)}
+<p class="eslogan" style="font-size:${z(14, 19)}pt;margin-bottom:${m(8, 2)}px">${esc(e.eslogan)}</p>
+<p class="tit" style="font-size:${z(26, 42)}pt">INFORME<br>DE AVALÚO</p>
+<p class="subt" style="font-size:${z(10.5, 12.5)}pt;margin:${m(4, 0.5)}px ${z(110, 60)}px 0">INFORME TÉCNICO DE VALORACIÓN DE BIENES INMUEBLES</p>
+<p class="servicios" style="font-size:${z(11, 14)}pt;margin:${m(5, 1)}px 0 ${m(8, 2)}px">${serv.map(esc).join(' &nbsp;<span class="pto">●</span>&nbsp; ')}</p>
 <table class="caja" data-cols="50,50">
-<tr><td class="cl">FECHA DEL INFORME:</td><td class="cl">SOLICITANTE:</td></tr>
-<tr><td class="cv">${d.fechaInf ? fecha(d.fechaInf) : falta('fecha del informe')}</td><td class="cv">${val(d, 'solicitante')}</td></tr>
-<tr><td class="cl">TIPO DE BIEN INMUEBLE:</td><td class="cl">INSTITUCIÓN FINANCIERA:</td></tr>
-<tr><td class="cv">${val(d, 'tipoBien')}</td><td class="cv">${val(d, 'institucion')}</td></tr>
-<tr><td class="cl">UBICACIÓN DEL INMUEBLE:</td><td class="cl">ELABORADO POR:</td></tr>
-<tr><td class="cv">${ubic ? esc(ubic) : falta('barrio y municipio')}</td><td class="cv"><b>${val(d, 'valNombre', 'valuador')}</b>${cnbs ? `<br><span class="naranja">${cnbs}</span>` : ''}</td></tr>${sellos ? `<tr><td class="cv"></td><td class="cv">${sellos}</td></tr>` : ''}
+<tr><td ${cl}>FECHA DEL INFORME:</td><td ${cl}>SOLICITANTE:</td></tr>
+<tr><td ${cv}>${d.fechaInf ? fecha(d.fechaInf) : falta('fecha del informe')}</td><td ${cv}>${val(d, 'solicitante')}</td></tr>
+<tr><td ${cl}>TIPO DE BIEN INMUEBLE:</td><td ${cl}>INSTITUCIÓN FINANCIERA:</td></tr>
+<tr><td ${cv}>${val(d, 'tipoBien')}</td><td ${cv}>${val(d, 'institucion')}</td></tr>
+<tr><td ${cl}>UBICACIÓN DEL INMUEBLE:</td><td ${cl}>ELABORADO POR:</td></tr>
+<tr><td ${cv}>${ubic ? esc(ubic) : falta('barrio y municipio')}</td><td ${cv}><b>${val(d, 'valNombre', 'valuador')}</b>${cnbs ? `<br><span class="naranja">${cnbs}</span>` : ''}</td></tr>${sellos ? `<tr><td ${cv}></td><td ${cv}>${sellos}</td></tr>` : ''}
 </table>
-${pieEmpresa()}
-${portadaFoto(sellos ? 250 : 285)}`;
+<p class="aire" style="font-size:2pt;line-height:1;margin-top:${m(0, 2)}px">&nbsp;</p>
+${pieEmpresa().replace('class="pie"', `class="pie" style="--g:${g}"`)}
+${foto}`; };
+  // la hoja se llena: si hay foto, ella ocupa el espacio que queda; si no, crecen la letra y los espacios (Word deja más espacio entre líneas: se le reserva)
+  const H = HOJA.h - 2 * HOJA.my - 14, f = fotoPortada(); let mejor = null;
+  for(const g of f ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]){
+    const libre = H - 14 - 36 * g - altoDe(hacer(g, 0, ''));
+    if(!f){ if(libre >= 0 || !g) return hacer(g, Math.max(0, libre), ''); continue; }
+    const t = encaje(f, 640, Math.max(200, libre - 24));
+    if(!mejor || t.w * t.h >= mejor.t.w * mejor.t.h * 0.97) mejor = {g, t, aire: Math.max(0, libre - 24 - t.h)};
+  }
+  return hacer(mejor.g, mejor.aire, `<p class="portada"><img src="${urlDe(f)}" width="${mejor.t.w}" height="${mejor.t.h}" alt="Fachada"></p>`);
+}
+// alto que ocupa un pedazo del informe en la hoja carta
+let cajaAlto = null;
+function altoDe(html){
+  if(!cajaAlto){ cajaAlto = document.createElement('div'); cajaAlto.className = 'rep no-print'; cajaAlto.setAttribute('aria-hidden', 'true'); cajaAlto.style.cssText = `position:absolute;left:-12000px;top:0;display:flow-root;visibility:hidden;line-height:1.18;width:${HOJA.w - 2 * HOJA.mx}px`; document.body.appendChild(cajaAlto); }
+  cajaAlto.innerHTML = html; const h = cajaAlto.getBoundingClientRect().height; cajaAlto.innerHTML = ''; return h;
 }
 const RUMBOS = [['NORTE', 'N'], ['SUR', 'S'], ['ESTE', 'E'], ['OESTE', 'O'], ['NORESTE', 'NE'], ['NOROESTE', 'NO'], ['SURESTE', 'SE'], ['SUROESTE', 'SO']];
 function rumbosUsados(d){   // con rumbos diagonales salen solo los llenos; si no, los cuatro de siempre
@@ -1525,26 +1562,47 @@ ${lista(cons, 'escribir las consideraciones en la sección 17')}
 }
 /* páginas de fotos */
 // Acomoda de 1 a 8 fotos en el alto disponible: prueba 1, 2 o 3 columnas, deja la que las muestra más grandes y reparte el espacio que sobra
-function filasFotos(g, alto, pie, anchoMax = 640){
+// Acomoda las fotos según cuántas son: filas parejas, mismo espacio entre fotos y el bloque centrado en la hoja.
+// Devuelve las filas con las medidas de sus columnas: {cols, n, filas}
+function filasFotos(lst, alto, pie, anchoMax = 640){
+  const HU = 12, r = f => f.ancho && f.alto ? f.ancho / f.alto : 4 / 3;
+  const g = lst.length > 2 ? [...lst.filter(f => r(f) >= 1), ...lst.filter(f => r(f) < 1)] : lst;     // las acostadas juntas y las paradas juntas
+  const altoPie = (fila, h) => Math.max(...fila.map(f => { const p = pie(f); return p ? 16 * Math.ceil(p.length * 6.4 / Math.max(60, r(f) * h)) : 0; }));
+  const medir = (filas, W) => {
+    const lleno = filas.map(x => (W - HU * (x.length - 1)) / x.reduce((s, f) => s + r(f), 0)), min = Math.min(...lleno);
+    const hs = lleno.map(h => h > min * 1.45 ? min : h);        // una fila incompleta no se agranda: queda centrada con el mismo tamaño
+    return {hs, cortas: lleno.filter(h => h > min * 1.45).length, alto: hs.reduce((s, h, i) => s + h + 15 + altoPie(filas[i], h), 0)};
+  };
   let mejor = null;
-  for(let cols = 1; cols <= Math.min(3, g.length); cols++){
-    if(cols === 1 && g.length > 3) continue;
-    const maxW = cols === 1 ? anchoMax : Math.floor(664 / cols) - 14, filas = [];
-    for(let j = 0; j < g.length; j += cols) filas.push(g.slice(j, j + cols));
-    const txt = filas.map(r => Math.max(...r.map(f => { const p = pie(f); return p ? 18 * Math.ceil(p.length * 6.4 / maxW) : 0; })));
-    const cada = Math.floor((alto - txt.reduce((a, b) => a + b, 0)) / filas.length) - 24;
-    const med = filas.map(r => r.map(f => encaje(f, maxW, cada))), area = med.flat().reduce((s, m) => s + m.w * m.h, 0);
-    if(!mejor || area > mejor.area * 1.02) mejor = {area, filas, med, txt};
+  for(let m = 0; m < 1 << (g.length - 1); m++){
+    const filas = [[g[0]]];
+    for(let i = 1; i < g.length; i++) if(m >> (i - 1) & 1) filas.push([g[i]]); else filas[filas.length - 1].push(g[i]);
+    if(filas.some(x => x.length > 3) || filas.some((x, i) => i && x.length > filas[i - 1].length && r(x[0]) >= 1)) continue;
+    let a = 60, b = anchoMax; if(medir(filas, b).alto <= alto) a = b;
+    else for(let k = 0; k < 12; k++){ const c = (a + b) / 2; if(medir(filas, c).alto <= alto) a = c; else b = c; }
+    const {hs, cortas, alto: usa} = medir(filas, a);
+    const puntos = filas.reduce((s, x, i) => s + x.reduce((q, f) => q + r(f), 0) * hs[i] * hs[i], 0) * Math.pow(Math.min(...hs) / Math.max(...hs), 0.5) * Math.pow(0.72, cortas);     // se prefieren las filas que terminan en el mismo borde
+    if(!mejor || puntos > mejor.puntos * 1.02) mejor = {puntos, filas, hs, usa};
   }
-  const usado = mejor.med.reduce((s, r, i) => s + Math.max(...r.map(m => m.h)) + 24 + mejor.txt[i], 0), aire = Math.max(0, Math.floor((alto - usado) / mejor.filas.length / 2));
-  return mejor.filas.map((r, i) => `<tr>${r.map((f, j) => { const p = pie(f), m = mejor.med[i][j]; return `<td colspan="${6 / r.length}" style="padding:${8 + aire}px 4px"><img src="${f.url || urlDe(f)}" width="${m.w}" height="${m.h}" alt="">${p ? '<br>' + esc(p) : ''}</td>`; }).join('')}</tr>`).join('');
+  const T = 672, sobra = Math.max(0, alto - mejor.usa), entre = Math.min(12, sobra / mejor.filas.length), arriba = (sobra - entre * mejor.filas.length) / 2;
+  const med = mejor.filas.map((x, i) => x.map(f => ({f, w: Math.floor(r(f) * mejor.hs[i]), h: Math.floor(mejor.hs[i])})));
+  const tramos = med.map(x => { const w = x.reduce((s, c) => s + c.w + HU, 0); let p = Math.round((T - w) / 2); const q = [p]; x.forEach(c => { p += c.w + HU; q.push(p); }); return q; });
+  let cortes = [...new Set([0, T, ...tramos.flat()])].sort((a, b) => a - b);
+  cortes = cortes.filter((c, i) => !i || c === T || (c - cortes[i - 1] >= 3 && T - c >= 3));        // junta los bordes casi iguales
+  const pos = p => cortes.reduce((k, c, i) => Math.abs(c - p) < Math.abs(cortes[k] - p) ? i : k, 0), n = cortes.length - 1;
+  const filas = med.map((x, i) => {
+    const q = tramos[i].map(pos), vacia = s => s > 0 ? `<td colspan="${s}"></td>` : '';
+    const pt = Math.round(4 + entre / 2 + (i ? 0 : arriba)), pb = Math.round(4 + entre / 2);
+    return `<tr>${vacia(q[0])}${x.map((c, j) => { const p = pie(c.f); return `<td colspan="${q[j + 1] - q[j]}" style="padding:${pt}px 0 ${pb}px"><img src="${c.f.url || urlDe(c.f)}" width="${c.w}" height="${c.h}" alt="">${p ? '<br>' + esc(p) : ''}</td>`; }).join('')}${vacia(n - q[q.length - 1])}</tr>`;
+  }).join('');
+  return {n, filas, cols: cortes.slice(1).map((c, i) => ((c - cortes[i]) / T * 100).toFixed(3)).join(',')};
 }
-const SEIS = '16.67,16.67,16.66,16.67,16.67,16.66';
 function paginasFotos(titulo, lst, porPag, pie, firma, ancho){
   let html = '';
   for(let i = 0; i < lst.length; i += porPag){
     const cierre = firma && i + porPag >= lst.length;     // la última hoja deja espacio para la firma
-    html += `${SALTO}<table class="tfotos" data-cols="${SEIS}">${bar(titulo, 6)}${filasFotos(lst.slice(i, i + porPag), cierre ? 690 : 880, pie, ancho)}</table>${cierre ? `<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
+    const t = filasFotos(lst.slice(i, i + porPag), cierre ? 700 : 905, pie, ancho);
+    html += `${SALTO}<table class="tfotos" data-cols="${t.cols}">${bar(titulo, t.n)}${t.filas}</table>${cierre ? `<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
   }
   return html;
 }
@@ -1552,9 +1610,9 @@ function paginasFotos(titulo, lst, porPag, pie, firma, ancho){
 const croquisGirado = f => { const g = urlsGiro[f.id]; return g && g.clave === urlDe(f) ? {...f, ancho: g.w, alto: g.h, url: g.url} : f; };
 function anexoFotos(cierra){
   const portada = fotoPortada();
-  const resto = fotos.filter(f => f !== portada || ['croquis', 'aereas', 'calle'].includes(secFoto(f)));   // estas salen también en su hoja
+  const resto = fotos.filter(f => f !== portada || ['croquis', 'plano', 'aereas', 'calle'].includes(secFoto(f)));   // estas salen también en su hoja
   const de = s => resto.filter(f => secFoto(f) === s);
-  const especiales = new Set(['croquis', 'aereas', 'calle']);
+  const especiales = new Set(['croquis', 'plano', 'aereas', 'calle']);
   const nombres = Object.fromEntries(secciones().map(([s, t]) => [s, s.startsWith('amb:') ? t.replace(/^Ambiente \d+: /, '') : t]));
   const orden = secciones().map(s => s[0]).filter(s => !especiales.has(s));
   const vistas = [];
@@ -1563,10 +1621,11 @@ function anexoFotos(cierra){
   const soloDesc = f => f.descripcion || '';
   const conNombre = f => f.descripcion || (secFoto(f) === 'fachada' ? 'Fachada' : (nombres[secFoto(f)] && !['terreno', 'construccion', 'entorno'].includes(secFoto(f)) ? nombres[secFoto(f)] : ''));
   const partes = [['CROQUIS DE UBICACIÓN GEOGRÁFICA', de('croquis').map(croquisGirado), 1, soloDesc, 660],
+    ['PLANO DEL LEVANTAMIENTO TOPOGRÁFICO', de('plano').map(croquisGirado), 1, soloDesc, 660],
     ['IMÁGENES AÉREAS', de('aereas'), 8, soloDesc],
     ['CALLE DE ACCESO A INMUEBLE VALUADO', de('calle'), 8, soloDesc],
     ['VISTAS GENERALES DEL INMUEBLE VALUADO', vistas, 8, conNombre]].filter(p => p[1].length);
-  const firmado = partes.length > 0 && !partes[partes.length - 1][0].startsWith('CROQUIS');     // el croquis ocupa toda la hoja: si es lo único, se firma en los comentarios
+  const firmado = partes.length > 0 && !/^(CROQUIS|PLANO)/.test(partes[partes.length - 1][0]);     // el croquis o el plano ocupa toda la hoja: si es lo único, se firma en los comentarios
   const firma = cierra && firmado ? firmaHTML(leer()) : '';
   return {firmado, html: partes.map((p, i) => paginasFotos(p[0], p[1], p[2], p[3], i === partes.length - 1 ? firma : '', p[4])).join('')};
 }
@@ -1833,7 +1892,7 @@ async function guardarYa(){
   if(!actualId || !yo) return;
   const reg = Object.assign((await DB.get('informes', actualId)) || {id: actualId, autor: yo.id}, paquete(), {pendiente: true, local_mod: Date.now()});
   await DB.set('informes', actualId, reg);
-  await subirPendientes();
+  await tope(subirPendientes(), 5000);      // con señal lenta sigue subiendo mientras se trabaja
 }
 let subiendo = null, otraVez = false;
 async function subirPendientes(){
@@ -1907,22 +1966,22 @@ async function subirFotosPendientes(){
   } catch(e){ falla = falla || e; } }
   if(falla) throw falla;
 }
-window.addEventListener('online', () => { estado('Conectado · subiendo…'); subirPendientes(); });
+window.addEventListener('online', () => { if(senal){ estado('Conectado · subiendo…'); subirPendientes(); } else revisarSenal(); });
 window.addEventListener('offline', () => estado('Sin internet · se guarda en este dispositivo'));
 setInterval(() => { if(yo && enLinea()) subirPendientes(); }, 60000);
 
 /* ---------- fotos ---------- */
-function comprimir(file){
+function comprimir(file, lado = 1600, calidad = 0.72){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
-      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
       const cv = document.createElement('canvas');
       cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
       const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
       g.drawImage(img, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(url);
-      cv.toBlob(b => b ? res({blob: b, ancho: cv.width, alto: cv.height}) : rej(new Error('No se pudo comprimir')), 'image/jpeg', 0.72);
+      cv.toBlob(b => b ? res({blob: b, ancho: cv.width, alto: cv.height}) : rej(new Error('No se pudo comprimir')), 'image/jpeg', calidad);
     };
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('No se pudo leer la imagen')); };
     img.src = url;
@@ -1954,7 +2013,7 @@ const nombreAmb = r => r.tipo + (r.detalle ? ' ' + r.detalle : '');
 function secFoto(f){ return fotoSec[f.id] || ''; }
 function secciones(){
   if(tipoInf === 'avance') return ORD.map((n, i) => ['des:' + (i + 1), n + ' desembolso']);
-  return [['fachada', 'Fachada'], ['croquis', 'Croquis de ubicación'], ['aereas', 'Imágenes aéreas (dron)'], ['calle', 'Calle de acceso'],
+  return [['fachada', 'Fachada'], ['croquis', 'Croquis de ubicación'], ['plano', 'Plano topográfico'], ['aereas', 'Imágenes aéreas (dron)'], ['calle', 'Calle de acceso'],
     ['terreno', 'Terreno'], ['construccion', 'Construcción'], ['firme', 'Firme de concreto'], ['cisterna', 'Cisterna'],
     ...rooms.map((r, i) => ['amb:' + r.rid, `Ambiente ${i + 1}: ${nombreAmb(r)}`]), ['entorno', 'Entorno']];
 }
@@ -2038,7 +2097,7 @@ async function agregarFotos(files, sec = ''){
   const id = actualId;
   for(const file of files){
     try {
-      const {blob, ancho, alto} = await comprimir(file);
+      const {blob, ancho, alto} = await (sec === 'plano' ? comprimir(file, 3000, 0.85) : comprimir(file));      // el plano se guarda más nítido para que se lean las medidas
       const rec = {id: crypto.randomUUID(), informe_id: id, blob, descripcion: '', orden: orden++, ancho, alto, subida: false};
       await DB.set('fotos', rec.id, rec);
       if(actualId === id){ fotos.push(rec); if(sec) fotoSec[rec.id] = sec; }
@@ -2240,8 +2299,8 @@ ${filas}
 <tr class="gr"><td>VII. DECLARACIÓN JURADA</td></tr><tr><td class="txt esp">${esc(config.declaracion || DECLARACION)}</td></tr>
 <tr><td class="firma"><br>${firmaHTML(d, 105, 520, !lst.length)}</td></tr></table>`;
   for(let k = 0; k < lst.length; k += 8){
-    const cierre = k + 8 >= lst.length, tr = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '');
-    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${SEIS}">${tr}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
+    const cierre = k + 8 >= lst.length, t = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '');
+    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${t.cols}">${t.filas}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
   }
   // mismos anchos y espacios en pantalla y PDF que en Word
   return html.replace(/data-cols="([\d.,]+)">/g, (m, a) => m + '<colgroup>' + a.split(',').map(p => `<col style="width:${p}%">`).join('') + '</colgroup>')
@@ -2320,7 +2379,7 @@ async function prepararMarcas(){
       urlsMarc[f.id] = {clave, url: URL.createObjectURL(b)}; cambio = true;
     } catch(e){ console.warn('marca', e); }
   }
-  for(const f of fotos.filter(f => secFoto(f) === 'croquis')){
+  for(const f of fotos.filter(f => ['croquis', 'plano'].includes(secFoto(f)))){
     const clave = urlDe(f); if(urlsGiro[f.id] && urlsGiro[f.id].clave === clave) continue;
     try {
       const img = await abrirImg(clave); if(img.naturalWidth <= img.naturalHeight) continue;      // si ya es vertical, llena la hoja sin girarlo
@@ -2657,16 +2716,20 @@ async function abrirInforme(id, copia){      // copia: solo se abre para duplica
 async function abrirInforme2(id, copia){
   if(guardTmr) await guardarYa();
   if(!copia){
-    const quien = await tomarInforme(id);
+    const quien = await tope(tomarInforme(id), 7000, '');
     if(quien){ const e = new Error(textoEnUso(quien)); e.enUso = true; throw e; }
   }
   let reg = await DB.get('informes', id);
   if(enLinea() && !(reg && reg.pendiente)){
-    const {data, error} = await sb.from('informes').select('*').eq('id', id).maybeSingle();
-    if(error) throw error;
-    if(!data) throw new Error('Este informe ya no existe en la nube.');
-    reg = {id, datos: data.datos, base: data.datos, resumen: data.resumen, modificado: data.modificado, autor: data.autor, pendiente: false};
-    await DB.set('informes', id, reg);
+    const pide = sb.from('informes').select('*').eq('id', id).maybeSingle();
+    const {data, error} = await (reg ? tope(pide, 7000, SIN_RED) : pide);
+    if(error && !(reg && esDeRed(error))) throw error;         // sin señal se abre la copia de este aparato
+    if(error) senal = false;
+    else {
+      if(!data) throw new Error('Este informe ya no existe en la nube.');
+      reg = {id, datos: data.datos, base: data.datos, resumen: data.resumen, modificado: data.modificado, autor: data.autor, pendiente: false};
+      await DB.set('informes', id, reg);
+    }
   }
   if(!reg) throw new Error('Este informe no está guardado en este dispositivo y no hay internet.');
   actualId = id; autorActual = reg.autor; saltarGuardado = true;
@@ -2690,7 +2753,7 @@ const puedeBorrar = autor => yo && (yo.es_admin || autor === yo.id);
 async function traerLista(){
   let filas = null;
   if(enLinea()){
-    const {data, error} = await sb.from('informes').select('id,autor,resumen,modificado,modificado_por,eliminado_en').order('modificado', {ascending: false});
+    const {data, error} = await tope(sb.from('informes').select('id,autor,resumen,modificado,modificado_por,eliminado_en').order('modificado', {ascending: false}), 8000, SIN_RED);
     if(!error){ filas = data; DB.set('varios', 'lista', data); } else console.warn(error);
   }
   if(!filas) filas = (await DB.get('varios', 'lista')) || [];
@@ -2700,7 +2763,7 @@ async function traerLista(){
     else filas.unshift({id: r.id, autor: r.autor || yo.id, resumen: r.resumen, modificado: new Date(r.local_mod).toISOString(), eliminado_en: null, pendiente: true});
   }
   enUso = new Map();
-  if(enLinea()) try { const {data, error} = await sb.rpc('informes_en_uso'); if(!error) enUso = new Map((data || []).map(x => [x.informe_id, x.nombre])); } catch(e){}
+  if(enLinea()) try { const {data, error} = await tope(sb.rpc('informes_en_uso'), 5000, SIN_RED); if(!error) enUso = new Map((data || []).map(x => [x.informe_id, x.nombre])); } catch(e){}
   return filas;
 }
 async function abrirLista(){
@@ -3059,9 +3122,9 @@ async function armarHojas(){
   });
   document.body.appendChild(caja);
   const imgs = new Map(), hojas = [], alto = HOJA.h - 2 * HOJA.my;
-  const tomarImg = async (src, w, foto) => {      // foto = sin transparencia, va en JPG
+  const tomarImg = async (src, w, foto, fino) => {      // foto = sin transparencia, va en JPG
     const clave = src.length > 300 ? src.length + src.slice(-80) + Math.round(w) : src + Math.round(w); if(imgs.has(clave)) return clave;
-    const im = await abrirImg(src), k = Math.min(1, w * 2.6 / im.naturalWidth), cv = document.createElement('canvas');
+    const im = await abrirImg(src), k = Math.min(1, w * (fino ? 4 : 2.6) / im.naturalWidth), cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
     const g = cv.getContext('2d'); if(foto){ g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); } g.drawImage(im, 0, 0, cv.width, cv.height);
     imgs.set(clave, {cv, foto}); return clave;
@@ -3123,7 +3186,7 @@ async function armarHojas(){
             borde(c, r, el === c);
             for(const im of c.querySelectorAll('img')){
               const q = R(im.getBoundingClientRect()), g = parseFloat(getComputedStyle(im).borderTopWidth) || 0, src = im.getAttribute('src') || ''; if(!src || !q.w) continue;
-              ops.push({k: 'i', x: q.x + g, y: q.y + g, w: q.w - 2 * g, h: q.h - 2 * g, m: await tomarImg(src, q.w, !src.startsWith('data:'))}); if(g) borde(im, q, true);
+              ops.push({k: 'i', x: q.x + g, y: q.y + g, w: q.w - 2 * g, h: q.h - 2 * g, m: await tomarImg(src, q.w, !src.startsWith('data:'), q.w * q.h > 330000)}); if(g) borde(im, q, true);
             }
             textos(c);
           }
@@ -3691,10 +3754,10 @@ $('#fLogin').addEventListener('submit', async e => {
   try {
     const {data, error} = await sb.auth.signInWithPassword({email: $('#lCorreo').value.trim(), password: $('#lClave').value});
     if(error) throw error;
-    $('#lClave').value = '';
+    $('#lClave').value = ''; senal = true;
     await entrar(data.user, true);
   } catch(err){
-    avisoAcceso(/invalid login/i.test(err.message || '') ? 'Correo o contraseña incorrectos.' : msgError(err));
+    avisoAcceso(/invalid login/i.test(err.message || '') ? 'Correo o contraseña incorrectos.' : (esDeRed(err) ? 'No hay señal de internet. Para poner la contraseña se necesita señal; después la app abre también sin ella.' : msgError(err)));
   } finally { btn.disabled = false; }
 });
 $('#bOlvide').addEventListener('click', async () => {
@@ -3731,8 +3794,10 @@ async function salir(){
   const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
   if(pend && !confirm('Hay cambios que todavía no se han subido a la nube. Si cierras sesión se suben la próxima vez que entres en este dispositivo.\n\n¿Cerrar sesión de todos modos?')) return;
   sessionStorage.removeItem('entro');
-  if(tomado) try { await sb.rpc('soltar_informe', {p_informe: tomado, p_aparato: APARATO}); } catch(e){}
-  await sb.auth.signOut();
+  saliendo = true;
+  if(tomado && enLinea()) try { await tope(sb.rpc('soltar_informe', {p_informe: tomado, p_aparato: APARATO}), 4000); } catch(e){}
+  try { await tope(sb.auth.signOut({scope: 'local'}), 6000); } catch(e){}
+  try { localStorage.removeItem('sb-' + new URL(NUBE.url).hostname.split('.')[0] + '-auth-token'); } catch(e){}
   yo = null; location.reload();
 }
 $('#bSalir').addEventListener('click', salir);
@@ -3742,53 +3807,89 @@ $('#bMiClave').addEventListener('click', () => {
   cambiandoClave = true; mostrarAcceso('clave'); $('#cCancelar').hidden = false; $('#cNombre').value = yo.nombre || '';
 });
 $('#cCancelar').addEventListener('click', () => { cambiandoClave = false; $('#cCancelar').hidden = true; $('#cClave1').value = $('#cClave2').value = ''; $('#acceso').hidden = true; });
+// Trae de la nube el perfil, el equipo, los datos fijos y la firma. Devuelve por qué no puede entrar; vacío = todo bien
+async function traerBase(user){
+  const [pr, pf, cf] = await Promise.all([sb.from('perfiles').select('*').eq('id', user.id).maybeSingle(), sb.from('perfiles').select('id,nombre'), sb.from('config').select('datos').eq('id', 1).maybeSingle()]);
+  if(!pr.error && !pr.data) return 'Tu usuario no tiene perfil en el sistema. Pide al administrador que lo revise.';
+  if(!pr.error){ yo = pr.data; DB.set('varios', 'yo', yo); if(yo.activo === false) return 'Tu usuario está desactivado. Habla con el administrador.'; }
+  if(!pf.error){ perfiles = Object.fromEntries(pf.data.map(p => [p.id, p.nombre])); DB.set('varios', 'perfiles', perfiles); }
+  if(!cf.error && cf.data){ config = cf.data.datos || {}; cfgLista = true; DB.set('varios', 'config', config); }
+  if([pr, pf, cf].some(r => r.error && esDeRed(r.error))) throw new TypeError('Failed to fetch');
+  if(yo) await traerFirma();
+  return '';
+}
+async function noEntra(msg){ saliendo = true; try { await sb.auth.signOut(); } catch(e){} saliendo = false; yo = null; mostrarAcceso('login', msg); }
+function pintarBase(){
+  zonas = config.zonas || []; logo = config.logo || logo;
+  pintarCfg(); VAL.forEach(k => { const el = form.querySelector(`[data-k="${k}"]`); if(el) el.value = config[k] || ''; });
+  document.body.classList.toggle('es-admin', !!yo.es_admin);
+  pintarUsuario(); pintarLogo(); pintarZonas(); $('#rep').innerHTML = informe();      // solo repinta: no cuenta como cambio del informe
+}
 async function entrar(user, reciente){
   $('#acceso').hidden = true;
-  yo = await DB.get('varios', 'yo');
+  yo = await DB.get('varios', 'yo'); if(yo && yo.id !== user.id) yo = null;
+  const conCopia = !!yo;                 // ya entró antes en este aparato: no hace falta esperar a la nube
+  perfiles = (await DB.get('varios', 'perfiles')) || {}; config = (await DB.get('varios', 'config')) || {};
+  if(Object.keys(config).length) cfgLista = true;
+  if(yo) await firmaGuardada();
   if(enLinea()){
-    const pr = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
-    if(!pr.error && pr.data){ yo = pr.data; DB.set('varios', 'yo', yo); }
-    else if(!pr.error && !pr.data){
-      mostrarAcceso('login', 'Tu usuario no tiene perfil en el sistema. Pide al administrador que lo revise.');
-      await sb.auth.signOut(); return;
-    }
-    const pf = await sb.from('perfiles').select('id,nombre');
-    if(!pf.error){ perfiles = Object.fromEntries(pf.data.map(p => [p.id, p.nombre])); DB.set('varios', 'perfiles', perfiles); }
-    const cf = await sb.from('config').select('datos').eq('id', 1).maybeSingle();
-    if(!cf.error && cf.data){ config = cf.data.datos || {}; cfgLista = true; DB.set('varios', 'config', config); }
+    const pide = traerBase(user).catch(e => { console.warn('base', e); return 'red'; });
+    const r = await (conCopia ? tope(pide, 6000, 'red') : pide);
+    if(r === 'red') senal = false; else if(r){ await noEntra(r); return; }
   }
-  if(!yo || yo.id !== user.id) yo = {id: user.id, nombre: user.email, correo: user.email, es_admin: false, activo: true};
-  if(yo.activo === false){ await sb.auth.signOut(); mostrarAcceso('login', 'Tu usuario está desactivado. Habla con el administrador.'); return; }
+  if(!yo) yo = {id: user.id, nombre: user.email, correo: user.email, es_admin: false, activo: true};
+  if(yo.activo === false){ await noEntra('Tu usuario está desactivado. Habla con el administrador.'); return; }
   await pedirAcceso(reciente);
   mostrarSaludo(); pintarBio();
-  if(!Object.keys(perfiles).length) perfiles = (await DB.get('varios', 'perfiles')) || {};
-  if(!Object.keys(config).length) config = (await DB.get('varios', 'config')) || {};
-  if(Object.keys(config).length) cfgLista = true;
-  zonas = config.zonas || []; logo = config.logo || null;
-  await traerFirma();
-  pintarCfg();
-  if(!logo){ logo = await logoPorDefecto(); }
-  document.body.classList.toggle('es-admin', !!yo.es_admin);
-  pintarUsuario();
-  pintarLogo(); pintarZonas();
+  logo = config.logo || null;
+  if(!logo) logo = await logoPorDefecto();
+  pintarBase();
   subirPendientes();
   const ultimo = await DB.get('varios', 'ultimo');
   let ok = false, ocupado = '';
   if(ultimo){ try { await abrirInforme(ultimo); ok = true; } catch(e){ console.warn(e); if(e.enUso) ocupado = e.message; } }
   if(!ok){ await nuevoInforme(); abrirLista(); if(ocupado) setTimeout(() => alert(ocupado), 300); }
+  if(!enLinea()) estado('Sin señal · se guarda en este dispositivo');
+}
+/* cuando la nube no contesta se sigue trabajando en el aparato y se prueba cada pocos segundos si volvió la señal */
+let revisando = false, saliendo = false;
+async function revisarSenal(){
+  if(senal || revisando || !navigator.onLine || !yo || saliendo) return;
+  revisando = true;
+  try {
+    const quien = yo, {data} = await sb.auth.getSession();
+    if(!data || !data.session || yo !== quien) return;
+    const msg = await traerBase(data.session.user);
+    if(msg){ if(guardTmr) await guardarYa(); await noEntra(msg); return; }
+    senal = true;
+    await traerFirma(); pintarBase();
+    estado('Conectado · subiendo…'); subirPendientes(); traerPronto(500);
+  } catch(e){ senal = false; }
+  finally { revisando = false; }
+}
+setInterval(revisarSenal, 8000);
+async function sesionCerrada(){            // la nube ya no acepta la sesión guardada: hay que volver a poner la contraseña
+  if(!yo || saliendo) return;
+  if(guardTmr) await guardarYa();
+  mostrarAcceso('login', 'Su sesión se cerró. Entre otra vez; lo que escribió está guardado en este aparato.');
+  $('#lCorreo').value = yo.correo || '';
 }
 
 /* ---------- inicio ---------- */
 (async function iniciar(){
   escribir({}); pintarAmbientes(); pintarZonas(); pintarMejoras(); pintarFotos([]);
   if(!NUBE.url){ mostrarAcceso('login', 'Falta config.js con los datos del proyecto.'); return; }
-  const {data: {session}} = await sb.auth.getSession();
+  const guardada = TIPO_ENLACE || ERROR_ENLACE ? null : sesionGuardada();
+  if(guardada) estado('Abriendo…');
+  const res = await (guardada ? tope(sb.auth.getSession(), 4000) : sb.auth.getSession());
+  let session = res && res.data && res.data.session;
+  if(!session && guardada && sesionGuardada()){ session = guardada; senal = false; }      // solo falta la señal: entra con lo guardado
   if(session && (TIPO_ENLACE === 'invite' || TIPO_ENLACE === 'recovery')){ mostrarAcceso('clave'); return; }
   if(ERROR_ENLACE) history.replaceState(null, '', location.pathname);
   if(!session){ mostrarAcceso('login', ERROR_ENLACE ? msgEnlace(ERROR_ENLACE) : ''); return; }
   await entrar(session.user);
 })();
-sb.auth.onAuthStateChange((ev, s) => { pase = s ? s.access_token : ''; if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); });
+sb.auth.onAuthStateChange((ev, s) => { pase = s ? s.access_token : ''; if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); if(ev === 'SIGNED_OUT') setTimeout(sesionCerrada, 0); });
 
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
