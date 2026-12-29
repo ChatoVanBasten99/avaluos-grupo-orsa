@@ -763,6 +763,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 
 <details open class="solo-avaluo"><summary>17. Consideraciones del valuador</summary><div class="body">
   <label>Consideraciones (una por línea)<textarea data-k="consideraciones" style="min-height:110px"></textarea></label>
+  <button type="button" class="fb" id="bConsid">＋ Agregar las 3 consideraciones de siempre</button>
 </div></details>
 
 <details open class="solo-avaluo"><summary>18. Imágenes aéreas</summary><div class="body">
@@ -897,9 +898,10 @@ const VAL = ['valNombre', 'valColeg', 'valCnbs', 'valResol'];   // fijos: salen 
 const EMPRESA_DEF = 'Grupo ORSA';
 const DEFAULTS = {encabezado:'INFORME DE AVALÚO', unidadTerreno:'m2', unidadEnc:'m2', unidadGrande:'mz', vidaUtil:'60', zonaUR:'Urbana', dominio:'Pleno', igualEsc:false, areaUsar:'menor', fisuras:'No', grietas:'No',
   entObs:'Los entornos cercanos mencionados se encuentran en un radio de 1 km (aprox. 5 minutos en vehículo).',
-  consideraciones:'No se realizaron estudios de mecánica de suelos ni levantamientos topográficos independientes; las áreas, dimensiones y colindancias consideradas corresponden a la documentación proporcionada para efectos del presente avalúo.\n'
+  comentarios:'', consideraciones:''};      // se escriben en cada informe
+const CONSID = 'No se realizaron estudios de mecánica de suelos ni levantamientos topográficos independientes; las áreas, dimensiones y colindancias consideradas corresponden a la documentación proporcionada para efectos del presente avalúo.\n'
     + 'La documentación legal presentada no fue objeto de un análisis jurídico; cualquier situación relacionada con la titularidad, gravámenes, limitaciones al dominio o conflictos legales deberá ser verificada por un profesional del derecho.\n'
-    + 'El valor determinado corresponde al valor comercial estimado del inmueble a la fecha de la inspección y podrá variar de acuerdo con las condiciones del mercado inmobiliario, la oferta y demanda, o cambios en las características físicas o legales del bien.'};
+    + 'El valor determinado corresponde al valor comercial estimado del inmueble a la fecha de la inspección y podrá variar de acuerdo con las condiciones del mercado inmobiliario, la oferta y demanda, o cambios en las características físicas o legales del bien.';
 
 /* ---------- nube (Supabase) ---------- */
 const NUBE = window.AVALUOS_NUBE || {};
@@ -1970,6 +1972,12 @@ async function subirFotosPendientes(){
 window.addEventListener('online', () => { if(senal){ estado('Conectado · subiendo…'); subirPendientes(); } else revisarSenal(); });
 window.addEventListener('offline', () => estado('Sin internet · se guarda en este dispositivo'));
 setInterval(() => { if(yo && enLinea()) subirPendientes(); }, 60000);
+
+$('#bConsid').addEventListener('click', () => {      // agrega solo las que falten, sin borrar lo escrito
+  const el = form.querySelector('[data-k="consideraciones"]'), ya = lineas(el.value);
+  el.value = [...ya, ...CONSID.split('\n').filter(x => !ya.includes(x))].join('\n');
+  el.dispatchEvent(new Event('input', {bubbles: true}));
+});
 
 /* ---------- fotos ---------- */
 function comprimir(file, lado = 1600, calidad = 0.72){
@@ -3328,7 +3336,7 @@ const EJEMPLO = {
     sAgua:true, sInternet:true, sPavimentada:true, sTel:true, sLuz:true, sAlcant:true, nFosa:true, nTerraceria:true, nCisterna:true,
     condGeneral:'Buena', mantenimiento:'Frecuente', fisuras:'No', grietas:'No', edad:'12', vidaUtil:'60',
     zona:'', precioV2:'1500',
-    comentarios:'Datos de ejemplo para probar el programa.\nLa vivienda se encuentra habitada por sus propietarios.'},
+    comentarios:'Datos de ejemplo para probar el programa.\nLa vivienda se encuentra habitada por sus propietarios.', consideraciones: CONSID},
   mejoras:[
     {desc:'Vivienda', unidad:'m²', cant:'92', vu:'9500', dep:''},
     {desc:'Muro perimetral de bloque', unidad:'ml', cant:'28', vu:'2800', dep:''},
