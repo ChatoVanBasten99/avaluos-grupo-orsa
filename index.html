@@ -114,8 +114,7 @@ body:not(.es-admin) .solo-admin{display:none!important}
 body:not(.es-admin):not(.edita-empresa) .solo-empresa,body:not(.edita-empresa) .edita-emp{display:none!important}
 #tablaLista{overflow-x:auto}
 @media (max-width:700px){.tlista .acc button{display:block;width:100%;margin:3px 0}.tlista td,.tlista th{font-size:13px}.mhead input{flex-basis:100%}}
-body:not(.es-admin) #zonas input{pointer-events:none;background:#f3f5f7}
-body:not(.es-admin) #zonas .mini{display:none}
+#zonas .fija input{pointer-events:none;background:#f3f5f7}
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(20,20,22,.5);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .overlay[hidden]{display:none}
 .modal{background:var(--panel);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);width:min(1100px,100%);padding:16px}
@@ -226,6 +225,8 @@ body[data-tipo="avance"] .solo-avaluo,body:not([data-tipo="avance"]) .solo-avanc
 .resM button{text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:8px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
 #marcaCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .pinM{background:none;border:0}
+.fsec .th [data-fg]{top:auto;bottom:-7px;width:28px;height:28px;background:#fff;border:1px solid var(--accent);font-size:14px;line-height:20px}
+#panelMarca.solo .linea{display:none}#panelMarca:not(.solo) .soloG{display:none}
 .fsec .th [data-fe]{top:auto;right:auto;bottom:-7px;left:-7px;width:28px;height:28px;background:#fff;border:1px solid var(--accent);font-size:14px;line-height:20px}
 @media (max-width:600px){.overlay.lleno{padding:0}.modal.lleno{height:100vh;height:100dvh;border-radius:0;padding:8px}}
 /* Estilos del informe (el Word los lee de aquí: colores, bordes, alineación y tamaños) */
@@ -377,7 +378,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 <div id="panelMarca" class="overlay lleno" hidden>
   <div class="modal lleno">
     <div class="mhead">
-      <h2>Marcar terreno</h2>
+      <h2 id="eTit">Marcar terreno</h2>
       <button type="button" class="mini" id="eMenos" title="Alejar">−</button>
       <button type="button" class="mini" id="eMas" title="Acercar">+</button>
       <button type="button" class="mini" id="eCerrar">Cancelar</button>
@@ -385,15 +386,16 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <div class="lienzo" id="eCaja"><canvas id="marcaCv"></canvas></div>
     <div class="barraM">
       <button type="button" class="fb" id="eDeshacer">↩ Deshacer</button>
-      <button type="button" class="fb" id="eBorrar">Borrar líneas</button>
+      <button type="button" class="fb linea" id="eBorrar">Borrar líneas</button>
       <button type="button" class="fb" id="eGlobo">💬 Agregar globo</button>
-      <label id="eTxtCaja" hidden>Texto del globo<input id="eTexto" maxlength="60" placeholder="Terreno"></label>
-      <label>Color<select id="eColor"><option value="#ffe600">Amarillo</option><option value="#ff2a1a">Rojo</option><option value="#ffffff">Blanco</option><option value="#f05a28">Naranja</option><option value="#00e5ff">Celeste</option></select></label>
-      <label>Grosor<select id="eGrosor"><option value="1">Fino</option><option value="1.6">Normal</option><option value="2.6">Grueso</option></select></label>
-      <label><input type="checkbox" id="eRelleno"> Sombrear</label>
+      <label id="eTxtCaja" hidden>Texto del globo<input id="eTexto" maxlength="60" placeholder="Escriba el texto"></label>
+      <label class="linea">Color<select id="eColor"><option value="#ffe600">Amarillo</option><option value="#ff2a1a">Rojo</option><option value="#ffffff">Blanco</option><option value="#f05a28">Naranja</option><option value="#00e5ff">Celeste</option></select></label>
+      <label class="linea">Grosor<select id="eGrosor"><option value="1">Fino</option><option value="1.6">Normal</option><option value="2.6">Grueso</option></select></label>
+      <label class="linea"><input type="checkbox" id="eRelleno"> Sombrear</label>
       <button type="button" class="add" id="eGuardar">Guardar</button>
     </div>
-    <p class="hint" style="margin:6px 0 0">Toque cada esquina del terreno en orden. Arrastre un punto para moverlo; toque sobre una línea para agregar otro punto. Con 💬 pone un globo de diálogo: arrastre el globo para moverlo y el punto naranja para señalar el terreno. Con dos dedos (o la rueda del ratón) acerca la foto.</p>
+    <p class="hint soloG" style="margin:6px 0 0">Escriba el texto del globo. Toque la foto donde quiere que señale; arrastre el globo para moverlo. Con dos dedos (o la rueda del ratón) acerca la foto.</p>
+    <p class="hint linea" style="margin:6px 0 0">Toque cada esquina del terreno en orden. Arrastre un punto para moverlo; toque sobre una línea para agregar otro punto. Con 💬 pone un globo de diálogo: arrastre el globo para moverlo y el punto naranja para señalar el terreno. Con dos dedos (o la rueda del ratón) acerca la foto.</p>
   </div>
 </div>
 
@@ -736,8 +738,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 
 <details open class="solo-avaluo"><summary>14. Tabla de precios por zona</summary><div class="body">
   <div id="zonas"></div>
-  <button type="button" class="add solo-admin" id="bAddZona">+ Agregar zona</button>
-  <p class="hint">Tabla compartida por todo el equipo. Solo el administrador cambia los precios. El programa no trae precios de mercado.</p>
+  <button type="button" class="add" id="bAddZona">+ Agregar zona</button>
+  <p class="hint">Tabla compartida: todos pueden agregar zonas y el resto del equipo las ve. Cada quien corrige o quita las que agregó; el administrador, cualquiera. El programa no trae precios de mercado.</p>
 </div></details>
 
 <details open class="solo-avaluo"><summary>15. Valuación del inmueble</summary><div class="body">
@@ -811,7 +813,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 <details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
@@ -981,17 +983,52 @@ const DB = (() => {
   };
 })();
 
-let cfgLista = false;               // solo se guarda si antes se pudo leer: evita borrar precios, logo y sellos
-function guardarZonas(){
-  if(!yo || !yo.es_admin) return;
-  if(!cfgLista){ estado('No se pudo leer la configuración de la empresa. Revise el internet y vuelva a abrir la app.'); return; }
-  config.zonas = zonas;
-  DB.set('varios', 'config', config);
-  clearTimeout(cfgTmr);
-  cfgTmr = setTimeout(async () => {
-    const {error} = await sb.rpc('guardar_zonas', {p_zonas: zonas});
-    if(error) errorRed(error);
-  }, 600);
+/* Tabla de precios por zona: cada zona se sube por separado, así nadie borra la que agregó otro */
+let zPend = {}, zQuien = '', zSube = false, zAviso = false;      // zPend: id de zona -> lo que falta subir ({quitar:true} = borrarla)
+const puedeZona = z => !!(yo && z.id && (yo.es_admin || z.por === yo.id));      // también lo exige la nube
+const enZonas = () => { const a = document.activeElement; return !!a && (a.id === 'selZona' || !!a.closest('#zonas')); };
+async function leerZonasPend(){ if(yo && zQuien !== yo.id){ zPend = (await DB.get('varios', 'zonas:' + yo.id)) || {}; zQuien = yo.id; } }
+const guardarZonasPend = () => DB.set('varios', 'zonas:' + zQuien, zPend);
+function conZonasPend(l){
+  l = (Array.isArray(l) ? l : []).slice();
+  Object.values(zPend).forEach(p => { const i = l.findIndex(z => z.id === p.id); if(p.quitar){ if(i >= 0) l.splice(i, 1); } else if(i < 0) l.push({...p}); else l[i] = {...l[i], ...p}; });
+  return l;
+}
+function cambioZona(z, quitar){
+  config.zonas = zonas.filter(x => x.nombre.trim()); DB.set('varios', 'config', config);
+  if(!quitar && !z.nombre.trim()) return;                 // sin nombre todavía no se guarda
+  zPend[z.id] = quitar ? {id: z.id, quitar: true} : {id: z.id, nombre: z.nombre.trim(), precio: String(z.precio == null ? '' : z.precio), por: z.por};
+  guardarZonasPend();
+  clearTimeout(cfgTmr); cfgTmr = setTimeout(subirZonas, 1200);
+}
+async function subirZonas(){
+  if(zSube || !yo || zQuien !== yo.id || !enLinea()) return;
+  zSube = true; let aviso = '';
+  try {
+    for(const [id, p] of Object.entries(zPend)){
+      const {error} = p.quitar ? await sb.rpc('quitar_zona', {p_id: id}) : await sb.rpc('guardar_zona', {p_id: id, p_nombre: p.nombre, p_precio: p.precio});
+      if(error && error.code !== 'P0001'){                 // sin señal o falta el SQL: queda guardada aquí y se intenta después
+        console.warn('zonas', error);
+        if(error.code === 'PGRST202' && !zAviso){ zAviso = true; aviso = 'La zona quedó guardada solo en este aparato: falta ejecutar el archivo «7_zonas_equipo.sql» en Supabase.'; }
+        break;
+      }
+      if(error) aviso = 'No se guardó la zona: ' + error.message;
+      if(zPend[id] === p) delete zPend[id];
+      await guardarZonasPend();
+    }
+  } catch(e){ console.warn('zonas', e); }
+  finally { zSube = false; }
+  if(aviso) alert(aviso);
+  traerZonas();
+}
+async function traerZonas(){            // las que agregó el resto del equipo
+  if(!yo || !enLinea() || enZonas()) return;
+  try {
+    const {data, error} = await sb.from('config').select('zonas:datos->zonas').eq('id', 1).maybeSingle();
+    if(error || !data || enZonas()) return;
+    const l = conZonasPend(data.zonas); if(JSON.stringify(l) === JSON.stringify(zonas)) return;
+    zonas = config.zonas = l; DB.set('varios', 'config', config); pintarZonas();
+  } catch(e){ console.warn('zonas', e); }
 }
 /* Empresa, logo, ingeniero, firma y sellos: solo los cambia quien firma (también lo exige la nube) */
 const puedeEmpresa = () => !!yo && hayFirmas && (firmante ? firmante === yo.id : !!yo.es_admin);
@@ -1113,30 +1150,39 @@ $('#bAddRoom').addEventListener('click', () => {
 
 /* ---------- zonas ---------- */
 function pintarZonas(){
-  $('#zonas').innerHTML = zonas.map((z,i) => `
-    <div class="zrow" data-i="${i}">
-      <input data-z="nombre" value="${esc(z.nombre)}" placeholder="Colonia / zona">
-      <input type="number" step="any" min="0" data-z="precio" value="${esc(z.precio)}" placeholder="L/vr²">
-      <button type="button" class="mini" data-delz="${i}" title="Quitar">×</button>
-    </div>`).join('') || '<p class="hint">Agrega las zonas que trabajas con su precio por vara cuadrada.</p>';
+  $('#zonas').innerHTML = zonas.map((z,i) => { const p = puedeZona(z), ro = p ? '' : ' readonly tabindex="-1"'; return `
+    <div class="zrow${p ? '' : ' fija'}" data-i="${i}">
+      <input data-z="nombre" maxlength="120" value="${esc(z.nombre)}" placeholder="Colonia / zona"${ro}>
+      <input type="number" step="any" min="0" data-z="precio" value="${esc(z.precio)}" placeholder="L/vr²"${ro}>
+      ${p ? `<button type="button" class="mini" data-delz="${i}" title="Quitar">×</button>` : ''}
+    </div>`; }).join('') || '<p class="hint">Agregue las zonas que trabajan con su precio por vara cuadrada.</p>';
   pintarSelZona();
 }
-function pintarSelZona(){
-  const sel = $('#selZona'), cur = sel.value;
-  sel.innerHTML = '<option value="">— sin zona —</option>' + zonas.filter(z => z.nombre).map(z => `<option${z.nombre===cur?' selected':''}>${esc(z.nombre)}</option>`).join('');
+function pintarSelZona(cual){       // la zona del informe se conserva aunque ya no esté en la tabla
+  const sel = $('#selZona'), cur = cual == null ? sel.value : cual, l = [...new Set(zonas.map(z => z.nombre.trim()).filter(Boolean))];
+  if(cur && !l.includes(cur)) l.push(cur);
+  sel.innerHTML = '<option value="">— sin zona —</option>' + l.map(n => `<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
 }
+const mismaZona = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 $('#zonas').addEventListener('input', e => {
   const row = e.target.closest('.zrow'); if(!row) return;
-  zonas[+row.dataset.i][e.target.dataset.z] = e.target.value;
-  guardarZonas(); pintarSelZona();
+  const z = zonas[+row.dataset.i], antes = z.nombre.trim(); if(!puedeZona(z)) return;
+  z[e.target.dataset.z] = e.target.value;
+  cambioZona(z); pintarSelZona(antes && $('#selZona').value === antes ? z.nombre.trim() : null);
+});
+$('#zonas').addEventListener('change', e => {
+  const row = e.target.closest('.zrow'); if(!row || e.target.dataset.z !== 'nombre') return;
+  const z = zonas[+row.dataset.i];
+  if(z.nombre.trim() && zonas.some(x => x !== z && mismaZona(x.nombre, z.nombre))) alert(`La zona «${z.nombre.trim()}» ya está en la tabla. Use la que ya existe o póngale otro nombre a esta.`);
 });
 $('#zonas').addEventListener('click', e => {
   const i = e.target.dataset.delz; if(i == null) return;
-  zonas.splice(+i,1); guardarZonas(); pintarZonas();
+  const z = zonas[+i]; if(z.nombre.trim() && !confirm(`¿Quitar la zona «${z.nombre.trim()}» de la tabla de todo el equipo?`)) return;
+  zonas.splice(+i,1); cambioZona(z, true); pintarZonas();
 });
-$('#bAddZona').addEventListener('click', () => { zonas.push({nombre:'',precio:''}); pintarZonas(); $('#zonas .zrow:last-child input').focus(); });
+$('#bAddZona').addEventListener('click', () => { if(!yo) return; zonas.push({id: crypto.randomUUID(), nombre:'', precio:'', por: yo.id}); pintarZonas(); $('#zonas .zrow:last-child input').focus(); });
 $('#selZona').addEventListener('change', () => {
-  const z = zonas.find(z => z.nombre === $('#selZona').value);
+  const z = zonas.find(z => z.nombre.trim() === $('#selZona').value);
   if(z && z.precio) form.querySelector('[data-k="precioV2"]').value = z.precio;
   actualizar();
 });
@@ -1372,9 +1418,9 @@ ${logoHTML(78 + 72 * g).replace('class="logo"', `class="logo" style="margin-top:
 <tr><td ${cl}>UBICACIÓN DEL INMUEBLE:</td><td ${cl}>ELABORADO POR:</td></tr>
 <tr><td ${cv}>${ubic ? esc(ubic) : falta('barrio y municipio')}</td><td ${cv}><b>${val(d, 'valNombre', 'valuador')}</b>${cnbs ? `<br><span class="naranja">${cnbs}</span>` : ''}</td></tr>${sellos ? `<tr><td ${cv}></td><td ${cv}>${sellos}</td></tr>` : ''}
 </table>
+${foto}
 <p class="aire" style="font-size:2pt;line-height:1;margin-top:${m(0, 2)}px">&nbsp;</p>
-${pieEmpresa().replace('class="pie"', `class="pie" style="--g:${g}"`)}
-${foto}`; };
+${pieEmpresa().replace('class="pie"', `class="pie" style="--g:${g}"`)}`; };
   // la hoja se llena: si hay foto, ella ocupa el espacio que queda; si no, crecen la letra y los espacios (Word deja más espacio entre líneas: se le reserva)
   const H = HOJA.h - 2 * HOJA.my - 14, f = fotoPortada(); let mejor = null;
   for(const g of f ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]){
@@ -1899,6 +1945,7 @@ async function guardarYa(){
 }
 let subiendo = null, otraVez = false;
 async function subirPendientes(){
+  subirZonas();
   if(subiendo){ otraVez = true; return subiendo; }
   subiendo = (async () => {
     try {
@@ -1971,7 +2018,7 @@ async function subirFotosPendientes(){
 }
 window.addEventListener('online', () => { if(senal){ estado('Conectado · subiendo…'); subirPendientes(); } else revisarSenal(); });
 window.addEventListener('offline', () => estado('Sin internet · se guarda en este dispositivo'));
-setInterval(() => { if(yo && enLinea()) subirPendientes(); }, 60000);
+setInterval(() => { if(yo && enLinea()){ subirPendientes(); traerZonas(); } }, 60000);
 
 $('#bConsid').addEventListener('click', () => {      // agrega solo las que falten, sin borrar lo escrito
   const el = form.querySelector('[data-k="consideraciones"]'), ya = lineas(el.value);
@@ -2009,7 +2056,7 @@ function pintarFotos(lst){
       <input data-fd value="${esc(f.descripcion || '')}" placeholder="Foto ${i + 1}: descripción">
       <select data-fs title="Sección">${opcionesSec(secFoto(f))}</select>
       <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
-      <div class="facc"><button type="button" class="mini" data-fe title="Marcar el terreno con línea punteada o con un globo">✏️ ${marcas[f.id] ? 'Cambiar trazo' : 'Trazar terreno'}</button></div>
+      <div class="facc"><button type="button" class="mini" data-fe title="Marcar el terreno con línea punteada o con un globo">✏️ ${marcas[f.id] && (marcas[f.id].pts || []).length ? 'Cambiar trazo' : 'Trazar terreno'}</button><button type="button" class="mini" data-fg title="Poner un globo de diálogo">💬 ${marcas[f.id] && marcas[f.id].globo ? 'Cambiar globo' : 'Globo'}</button></div>
       ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>`}
     </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
   $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
@@ -2034,11 +2081,11 @@ function pintarSecciones(){
   document.querySelectorAll('.fsec').forEach(box => {
     const s = box.dataset.sec, lst = fotos.filter(f => secFoto(f) === s);
     if(s === 'aereas'){
-      box.innerHTML = lst.map(f => `<div class="dron" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><div><button type="button" class="add" data-fe>✏️ ${marcas[f.id] ? 'Cambiar el trazo' : 'Trazar terreno'}</button> <button type="button" class="mini" data-fq>Quitar foto</button></div></div>`).join('')
+      box.innerHTML = lst.map(f => `<div class="dron" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><div><button type="button" class="add" data-fe>✏️ ${marcas[f.id] && (marcas[f.id].pts || []).length ? 'Cambiar el trazo' : 'Trazar terreno'}</button> <button type="button" class="add" data-fg>💬 ${marcas[f.id] && marcas[f.id].globo ? 'Cambiar el globo' : 'Globo'}</button> <button type="button" class="mini" data-fq>Quitar foto</button></div></div>`).join('')
         + `<label class="fb">🚁 ${lst.length ? 'Agregar otra foto del dron' : 'Subir foto del dron'}<input type="file" accept="image/*" multiple data-sec="aereas" hidden></label>`;
       return;
     }
-    box.innerHTML = lst.map(f => `<span class="th" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><button type="button" data-fe title="Marcar terreno con línea punteada">✏️</button><button type="button" data-fq title="Quitar foto">×</button></span>`).join('')
+    box.innerHTML = lst.map(f => `<span class="th" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><button type="button" data-fe title="Marcar terreno con línea punteada">✏️</button><button type="button" data-fg title="Poner un globo de diálogo">💬</button><button type="button" data-fq title="Quitar foto">×</button></span>`).join('')
       + `<label class="fb">📷 ${lst.length ? 'Otra foto' : esc(box.dataset.txt || 'Tomar foto')}<input type="file" accept="image/*" capture="environment" data-sec="${s}" hidden></label>`
       + `<label class="fb">🖼️ Galería<input type="file" accept="image/*" multiple data-sec="${s}" hidden></label>` + (s === 'croquis' ? `<button type="button" class="fb" data-mapa="${s}">🗺️ Abrir mapa</button>` : '');
   });
@@ -2341,7 +2388,7 @@ function limpiarUrls(){
 /* globo de diálogo: {t: texto, x, y: centro del cuadro, px, py: lo que señala}, todo entre 0 y 1 */
 function cajaGlobo(g, b, aX, aY){
   const an = aX(1) - aX(0), al = aY(1) - aY(0), tam = Math.min(an, al * 1.4) / 24, lin = [''];
-  String(b.t || 'Terreno').split(/\s+/).forEach(p => { const u = lin.length - 1; if(lin[u] && (lin[u] + ' ' + p).length > 20) lin.push(p); else lin[u] = (lin[u] + ' ' + p).trim(); });
+  String(b.t || b.v || 'Terreno').split(/\s+/).forEach(p => { const u = lin.length - 1; if(lin[u] && (lin[u] + ' ' + p).length > 20) lin.push(p); else lin[u] = (lin[u] + ' ' + p).trim(); });
   g.font = `bold ${tam}px Arial, sans-serif`;
   const w = Math.min(an, Math.max(...lin.map(l => g.measureText(l).width)) + tam * 1.4), h = Math.min(al, lin.length * tam * 1.2 + tam * 0.9);
   const x = Math.min(aX(1) - w, Math.max(aX(0), aX(b.x) - w / 2)), y = Math.min(aY(1) - h, Math.max(aY(0), aY(b.y) - h / 2));
@@ -2433,17 +2480,21 @@ function eZoom(f, sx, sy){
   if(k === E.k0) eAjustar();
   ePintar();
 }
-async function abrirMarca(id){
+async function abrirMarca(id, solo){      // solo = únicamente el globo de diálogo, sin trazar el terreno
   const f = fotos.find(x => x.id === id); if(!f) return;
   const m = marcas[id] || {};
   try { E.img = await abrirImg(urlFoto(f)); } catch(e){ alert(e.message); return; }
-  E.foto = id; E.pts = (m.pts || []).map(p => p.slice()); E.hist = []; E.arr = -1; E.glo = ''; E.globo = m.globo ? {...m.globo} : null; E.dedos.clear(); eVerGlobo();
+  E.foto = id; E.pts = (m.pts || []).map(p => p.slice()); E.hist = []; E.arr = -1; E.glo = ''; E.globo = m.globo ? {...m.globo} : null; E.dedos.clear(); E.solo = !!solo;
+  $('#panelMarca').classList.toggle('solo', E.solo); $('#eTit').textContent = solo ? 'Globo de diálogo' : 'Marcar terreno';
+  if(solo && !E.globo) E.globo = globoNuevo(); eVerGlobo();
   $('#eColor').value = m.color || '#ffe600'; $('#eGrosor').value = String(m.grosor || 1.6); $('#eRelleno').checked = !!m.relleno;
   $('#panelMarca').hidden = false; eAjustar(); ePintar();
 }
 const cerrarMarca = () => { $('#panelMarca').hidden = true; E.img = null; E.foto = null; };
 function eToque(sx, sy){
+  if(E.solo && !E.globo) return;
   if(sx < eX(0) - 8 || sx > eX(1) + 8 || sy < eY(0) - 8 || sy > eY(1) + 8) return;
+  if(E.solo){ eRecordar(); [E.globo.px, E.globo.py] = eNorm(sx, sy); ePintar(); return; }
   let donde = E.pts.length;
   if(E.pts.length > 2) E.pts.forEach((a, i) => {     // sobre una línea: el punto entra entre esas dos esquinas
     const b = E.pts[(i + 1) % E.pts.length], ax = eX(a[0]), ay = eY(a[1]), dx = eX(b[0]) - ax, dy = eY(b[1]) - ay;
@@ -2496,15 +2547,12 @@ const eCentro = f => { const r = ecv.getBoundingClientRect(); eZoom(f, r.width /
 $('#eMas').addEventListener('click', () => eCentro(1.5));
 $('#eMenos').addEventListener('click', () => eCentro(1 / 1.5));
 $('#eDeshacer').addEventListener('click', () => { if(E.hist.length){ const h = E.hist.pop(); E.pts = h.pts; E.globo = h.globo; eVerGlobo(); ePintar(); } });
-$('#eGlobo').addEventListener('click', () => {
-  eRecordar();
-  if(E.globo) E.globo = null;
-  else {   // señala el centro de lo marcado (o de la foto) y el cuadro queda arriba o abajo, donde haya campo
-    const n = E.pts.length, px = n ? E.pts.reduce((s, p) => s + p[0], 0) / n : 0.5, py = n ? E.pts.reduce((s, p) => s + p[1], 0) / n : 0.55;
-    E.globo = {t: 'Terreno', x: Math.min(0.85, Math.max(0.15, px)), y: py > 0.4 ? py - 0.3 : py + 0.3, px, py};
-  }
-  eVerGlobo(); ePintar();
-});
+function globoNuevo(){   // señala el centro de lo marcado (o de la foto) y el cuadro queda arriba o abajo, donde haya campo
+  const n = E.pts.length, px = n ? E.pts.reduce((s, p) => s + p[0], 0) / n : 0.5, py = n ? E.pts.reduce((s, p) => s + p[1], 0) / n : 0.55;
+  const terreno = n || ['aereas', 'terreno'].includes(fotoSec[E.foto]);      // en las demás fotos el texto lo escribe el evaluador
+  return {t: terreno ? 'Terreno' : '', v: 'Escriba el texto', x: Math.min(0.85, Math.max(0.15, px)), y: py > 0.4 ? py - 0.3 : py + 0.3, px, py};
+}
+$('#eGlobo').addEventListener('click', () => { eRecordar(); E.globo = E.globo ? null : globoNuevo(); eVerGlobo(); ePintar(); });
 $('#eTexto').addEventListener('input', () => { if(E.globo){ E.globo.t = $('#eTexto').value.trim(); ePintar(); } });
 $('#eBorrar').addEventListener('click', () => { if(E.pts.length){ eRecordar(); E.pts = []; ePintar(); } });
 ['#eColor', '#eGrosor', '#eRelleno'].forEach(s => $(s).addEventListener('change', ePintar));
@@ -2512,6 +2560,7 @@ $('#eCerrar').addEventListener('click', cerrarMarca);
 $('#eGuardar').addEventListener('click', () => {
   const n = E.pts.length;
   if(n && n < 3){ alert('Marque al menos 3 esquinas del terreno.'); return; }
+  if(E.globo && !E.globo.t && E.globo.v){ alert('Escriba el texto del globo, o quítelo con «Quitar globo».'); $('#eTexto').focus(); return; }
   if(n || E.globo) marcas[E.foto] = eMarca(); else delete marcas[E.foto];
   cerrarMarca(); pintarFotos(fotos); programarGuardado();
 });
@@ -2703,6 +2752,7 @@ $('#mCroquis').addEventListener('click', () => guardarMapa('croquis'));
 form.addEventListener('click', e => {
   if(e.target.dataset.mapa) abrirMapa(e.target.dataset.mapa);
   if(e.target.hasAttribute('data-fe')) abrirMarca(e.target.closest('[data-id]').dataset.id);
+  if(e.target.hasAttribute('data-fg')) abrirMarca(e.target.closest('[data-id]').dataset.id, true);
 });
 
 /* ---------- abrir, nuevo, lista ---------- */
@@ -2715,7 +2765,7 @@ function cargar(obj){
   marcas = Object.assign({}, obj.marcas || {});
   mejoras = mej;
   pintarZonas();
-  if(d.zona) $('#selZona').value = d.zona;
+  pintarSelZona(d.zona || ''); traerZonas();
   pintarAmbientes(); pintarMejoras(); pintarObra(); pintarSecciones(); actualizar();
 }
 async function abrirInforme(id, copia){      // copia: solo se abre para duplicarlo, no hace falta que esté libre
@@ -2754,7 +2804,7 @@ async function nuevoInforme(tipo){
   ponerTipo(tipo); obra = nuevaObra();
   fotoSec = {}; marcas = {}; rooms = []; mejoras = [];
   pintarFotos([]);
-  escribir({}); pintarZonas(); pintarAmbientes(); pintarMejoras(); pintarObra(); pintarSecciones(); actualizar();
+  escribir({}); pintarZonas(); traerZonas(); pintarAmbientes(); pintarMejoras(); pintarObra(); pintarSecciones(); actualizar();
   DB.del('varios', 'ultimo'); estado('');
 }
 const fechaHora = iso => { const t = new Date(iso); return isNaN(t) ? '' : t.toLocaleString('es-HN', {dateStyle: 'short', timeStyle: 'short'}); };
@@ -3800,7 +3850,7 @@ $('#fClave').addEventListener('submit', async e => {
 async function salir(){
   $('#menu').open = false;
   if(guardTmr) await guardarYa();
-  const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
+  const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar) || Object.keys(zPend).length > 0;
   if(pend && !confirm('Hay cambios que todavía no se han subido a la nube. Si cierras sesión se suben la próxima vez que entres en este dispositivo.\n\n¿Cerrar sesión de todos modos?')) return;
   sessionStorage.removeItem('entro');
   saliendo = true;
@@ -3822,14 +3872,14 @@ async function traerBase(user){
   if(!pr.error && !pr.data) return 'Tu usuario no tiene perfil en el sistema. Pide al administrador que lo revise.';
   if(!pr.error){ yo = pr.data; DB.set('varios', 'yo', yo); if(yo.activo === false) return 'Tu usuario está desactivado. Habla con el administrador.'; }
   if(!pf.error){ perfiles = Object.fromEntries(pf.data.map(p => [p.id, p.nombre])); DB.set('varios', 'perfiles', perfiles); }
-  if(!cf.error && cf.data){ config = cf.data.datos || {}; cfgLista = true; DB.set('varios', 'config', config); }
+  if(!cf.error && cf.data){ config = cf.data.datos || {}; await leerZonasPend(); config.zonas = conZonasPend(config.zonas); DB.set('varios', 'config', config); }
   if([pr, pf, cf].some(r => r.error && esDeRed(r.error))) throw new TypeError('Failed to fetch');
   if(yo) await traerFirma();
   return '';
 }
 async function noEntra(msg){ saliendo = true; try { await sb.auth.signOut(); } catch(e){} saliendo = false; yo = null; mostrarAcceso('login', msg); }
 function pintarBase(){
-  zonas = config.zonas || []; logo = config.logo || logo;
+  if(!enZonas()) zonas = (config.zonas || []).slice(); logo = config.logo || logo;
   pintarCfg(); VAL.forEach(k => { const el = form.querySelector(`[data-k="${k}"]`); if(el) el.value = config[k] || ''; });
   document.body.classList.toggle('es-admin', !!yo.es_admin);
   pintarUsuario(); pintarLogo(); pintarZonas(); $('#rep').innerHTML = informe();      // solo repinta: no cuenta como cambio del informe
@@ -3839,8 +3889,7 @@ async function entrar(user, reciente){
   yo = await DB.get('varios', 'yo'); if(yo && yo.id !== user.id) yo = null;
   const conCopia = !!yo;                 // ya entró antes en este aparato: no hace falta esperar a la nube
   perfiles = (await DB.get('varios', 'perfiles')) || {}; config = (await DB.get('varios', 'config')) || {};
-  if(Object.keys(config).length) cfgLista = true;
-  if(yo) await firmaGuardada();
+  if(yo){ await leerZonasPend(); await firmaGuardada(); }
   if(enLinea()){
     const pide = traerBase(user).catch(e => { console.warn('base', e); return 'red'; });
     const r = await (conCopia ? tope(pide, 6000, 'red') : pide);
