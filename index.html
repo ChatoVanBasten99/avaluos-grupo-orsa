@@ -298,8 +298,9 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 .rep table.av td.txt{text-align:justify;line-height:1.35}
 .rep table.tfotos td{border:none;text-align:center;vertical-align:middle;padding:8px 4px;font-size:9pt}
 .rep table.tfotos img{max-width:100%;height:auto}
-/* toda la información de los cuadros va centrada */
+/* los datos cortos y los números de los cuadros van centrados; las descripciones, comentarios y observaciones (iz), a la izquierda */
 .rep table:not(.av) td,.rep table:not(.av) td.et,.rep table:not(.av) td.n,.rep table:not(.av) td.j,.rep table.avb td,.rep table.avb td.n{text-align:center}
+.rep table:not(.av) td.iz,.rep table.avb td.iz,.rep table.av td.txt,.rep table:not(.av) tr.decl td{text-align:left}
 @media print{
   .rep{line-height:1.18}
   .rep .salto{border:none;margin:0;break-before:page;page-break-before:always}
@@ -1405,10 +1406,10 @@ function tablaColindancias(d, c){
   const ug = unidadesGrandes(d);
   const bloque = (titulo, m, l, v2) => `${bar(titulo, 5)}
 <tr class="gris"><td>COLINDANCIAS</td><td>MEDIDA EN METROS</td><td colspan="3">COLINDANTES</td></tr>
-${rumbosUsados(d).map(([s, k]) => `<tr><td class="c">${s}:</td><td class="c">${med(m('med' + k))}</td><td colspan="3">${col(m('col' + k))}</td></tr>`).join('')}
+${rumbosUsados(d).map(([s, k]) => `<tr><td class="c">${s}:</td><td class="c">${med(m('med' + k))}</td><td class="iz" colspan="3">${col(m('col' + k))}</td></tr>`).join('')}
 <tr><td class="c"${ug.length > 1 ? '' : ' colspan="2"'} rowspan="2">${l}</td><td class="c">Metros cuadrados (m²)</td><td class="c">Varas cuadradas</td>${ug.map(u => `<td class="c">${u[0]}</td>`).join('')}</tr>
 <tr><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${ug.map(u => `<td class="c">${v2 ? f2(v2 * M2_POR_V2 / u[2]) : '—'}</td>`).join('')}</tr>`;
-  const area = (l, v2, fin) => `<tr><td>${l}</td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${fin}</tr>`;
+  const area = (l, v2, fin) => `<tr><td class="iz">${l}</td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${fin}</tr>`;
   return `<table data-cols="18,19,25,17,21">
 ${bloque('DIMENSIONES Y COLINDANCIAS DEL TERRENO, SEGÚN ESCRITURA PÚBLICA', k => d[k], 'Área según escritura:', c.v2Esc)}
 </table>
@@ -1420,9 +1421,9 @@ ${bloque('DIMENSIONES Y COLINDANCIAS ENCONTRADAS EN EL TERRENO', enc, 'Área enc
 </table>
 <table data-cols="20,15,17,15,33">
 <tr class="gris"><td>Descripción</td><td>m²</td><td>vr²</td><td>Área utilizada avalúo (vr²)</td><td>Comentarios</td></tr>
-${area('Área según escritura', c.v2Esc, `<td class="c" rowspan="3"><b>${c.aV2 ? f2(c.aV2) : '—'}</b></td><td class="c" rowspan="3">${comentarioAreas(d, c)}</td>`)}
+${area('Área según escritura', c.v2Esc, `<td class="c" rowspan="3"><b>${c.aV2 ? f2(c.aV2) : '—'}</b></td><td class="iz" rowspan="3">${comentarioAreas(d, c)}</td>`)}
 ${area('Área encontrada', c.v2Enc, '')}
-<tr><td>Diferencia de áreas</td><td class="c">${sd(dif == null ? null : dif * M2_POR_V2)}</td><td class="c">${sd(dif)}</td></tr>
+<tr><td class="iz">Diferencia de áreas</td><td class="c">${sd(dif == null ? null : dif * M2_POR_V2)}</td><td class="c">${sd(dif)}</td></tr>
 </table>`;
 }
 /* firme y cisterna */
@@ -1459,8 +1460,8 @@ ${d.proposito ? `<tr><td class="et">Propósito del avalúo:</td><td>${esc(d.prop
 </table>
 <table data-cols="38,15,16,15,16">
 ${bar('DATOS DEL TERRENO', 5)}
-<tr><td class="et">Dirección del inmueble según escritura:</td><td colspan="4"><b>${val(d, 'dirEscritura')}</b></td></tr>
-<tr><td class="et">Dirección del inmueble con referencia:</td><td colspan="4">${val(d, 'dirReferencia')}</td></tr>
+<tr><td class="et">Dirección del inmueble según escritura:</td><td class="iz" colspan="4"><b>${val(d, 'dirEscritura')}</b></td></tr>
+<tr><td class="et">Dirección del inmueble con referencia:</td><td class="iz" colspan="4">${val(d, 'dirReferencia')}</td></tr>
 <tr><td class="et">Coordenadas de ubicación:</td><td class="c">Latitud:</td><td class="c">${val(d, 'lat')}</td><td class="c">Longitud:</td><td class="c">${val(d, 'lon')}</td></tr>
 <tr><td class="et">Tipo de propiedad:</td><td class="c" colspan="2">${val(d, 'tipoBien')}</td><td class="c">Urbana</td><td class="c">${X(d.zonaUR !== 'Rural')}</td></tr>
 <tr><td class="et">Tipo de ocupación:</td><td class="c" colspan="2">${val(d, 'ocupacion')}</td><td class="c">Rural</td><td class="c">${X(d.zonaUR === 'Rural')}</td></tr>
@@ -1482,7 +1483,7 @@ function cuadroAmbientes(){
   return medidos.length ? `<table data-cols="6,30,10,13,13,14,14">
 ${bar('CUADRO DE ÁREAS DE AMBIENTES', 7)}
 <tr class="gris"><td>#</td><td>Ambiente</td><td>Nivel</td><td>Largo (m)</td><td>Ancho (m)</td><td>Área (m²)</td><td>Área (vr²)</td></tr>
-${medidos.map((r, i) => { const a = num(r.largo) * num(r.ancho); return `<tr><td class="c">${i + 1}</td><td>${esc(nombreAmb(r))}${r.banoPriv ? ' (con baño privado)' : ''}</td><td class="c">${esc(r.nivel || '1')}</td><td class="c">${f2(num(r.largo))}</td><td class="c">${f2(num(r.ancho))}</td><td class="c">${f2(a)}</td><td class="c">${f2(a / M2_POR_V2)}</td></tr>`; }).join('')}
+${medidos.map((r, i) => { const a = num(r.largo) * num(r.ancho); return `<tr><td class="c">${i + 1}</td><td class="iz">${esc(nombreAmb(r))}${r.banoPriv ? ' (con baño privado)' : ''}</td><td class="c">${esc(r.nivel || '1')}</td><td class="c">${f2(num(r.largo))}</td><td class="c">${f2(num(r.ancho))}</td><td class="c">${f2(a)}</td><td class="c">${f2(a / M2_POR_V2)}</td></tr>`; }).join('')}
 <tr class="sub"><td colspan="5"><b>Total</b></td><td class="c"><b>${f2(suma)}</b></td><td class="c"><b>${f2(suma / M2_POR_V2)}</b></td></tr>
 </table>` : '';
 }
@@ -1502,18 +1503,18 @@ function paginaConstruccion(d){
   const distrib = d.distribTexto ? esc(d.distribTexto) : textoDistribucion();
   const cuadros = sel => o => `<td>${o}</td><td class="c">${o === sel ? '■' : '□'}</td>`;
   const GEN = ['Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'], MAN = ['No', 'Poco frecuente', 'Frecuente', 'Muy frecuente', 'Continuo'];
-  const fis = (lbl, sel, lblE, est) => `<tr><td>${lbl}</td><td>Si</td><td class="c">${sel === 'Si' ? '■' : '□'}</td><td>No</td><td class="c">${sel === 'Si' ? '□' : '■'}</td><td colspan="2">${lblE}</td><td colspan="4">${esc(est || '')}</td></tr>`;
+  const fis = (lbl, sel, lblE, est) => `<tr><td>${lbl}</td><td>Si</td><td class="c">${sel === 'Si' ? '■' : '□'}</td><td>No</td><td class="c">${sel === 'Si' ? '□' : '■'}</td><td colspan="2">${lblE}</td><td class="iz" colspan="4">${esc(est || '')}</td></tr>`;
   return `<table data-cols="26,27,18,29">
 ${bar('SERVICIOS COMPLEMENTARIOS EN EL ENTORNO', 4)}
-${ent.map(r => `<tr><td>${r[0]}</td><td>${opc(d, r[1])}</td><td>${r[2]}</td><td>${opc(d, r[3])}</td></tr>`).join('')}
-${d.entObs ? `<tr><td class="et"><b>Observación:</b></td><td colspan="3">${esc(d.entObs)}</td></tr>` : ''}
+${ent.map(r => `<tr><td class="iz">${r[0]}</td><td class="iz">${opc(d, r[1])}</td><td class="iz">${r[2]}</td><td class="iz">${opc(d, r[3])}</td></tr>`).join('')}
+${d.entObs ? `<tr><td class="iz"><b>Observación:</b></td><td class="iz" colspan="3">${esc(d.entObs)}</td></tr>` : ''}
 ${bar('CARACTERÍSTICAS DEL ENTORNO', 4)}
 <tr><td class="c"><b>Descripción</b></td><td colspan="3" class="c"><b>Comentarios</b></td></tr>
-${car.map(([l, k]) => `<tr><td>${l}</td><td colspan="3">${opc(d, k)}</td></tr>`).join('')}
+${car.map(([l, k]) => `<tr><td class="iz">${l}</td><td class="iz" colspan="3">${opc(d, k)}</td></tr>`).join('')}
 ${bar('DISTRIBUCIÓN DE AMBIENTES', 4)}
-<tr><td class="c"><b>Distribución ${/comerc/i.test(d.tipoBien || '') ? 'del inmueble' : 'de la vivienda'}</b></td><td colspan="3">${distrib}</td></tr>
+<tr><td class="iz"><b>Distribución ${/comerc/i.test(d.tipoBien || '') ? 'del inmueble' : 'de la vivienda'}</b></td><td class="iz" colspan="3">${distrib}</td></tr>
 ${bar('MATERIALES DE CONSTRUCCIÓN DE LAS MEJORAS CONSTRUIDAS', 4)}
-${mat.map(([l, x]) => `<tr><td class="c">${l}</td><td colspan="3">${x ? esc(x) : falta('completar')}</td></tr>`).join('')}
+${mat.map(([l, x]) => `<tr><td class="iz">${l}</td><td class="iz" colspan="3">${x ? esc(x) : falta('completar')}</td></tr>`).join('')}
 </table>
 <table data-cols="17,20,14,18,18,13">
 ${bar('SERVICIOS BÁSICOS EN LA ZONA', 6)}
@@ -1531,12 +1532,12 @@ ${fis('Presencia de grietas:', d.grietas, 'Estado de grietas:', d.estGrietas)}
 </table>`;
 }
 function paginaValuacion(d, c){
-  const filas = mejoras.map((m, i) => { const r = c.mej[i]; return `<tr><td>${m.desc ? esc(m.desc) : falta('descripción')}</td><td class="c">${esc(m.unidad || '')}</td><td class="c">${f2(r.cant)}</td><td class="n">${L(r.vu)}</td><td class="n">${L(r.vd)}</td><td class="n">${L(r.sub)}</td></tr>`; }).join('');
+  const filas = mejoras.map((m, i) => { const r = c.mej[i]; return `<tr><td class="iz">${m.desc ? esc(m.desc) : falta('descripción')}</td><td class="c">${esc(m.unidad || '')}</td><td class="c">${f2(r.cant)}</td><td class="n">${L(r.vu)}</td><td class="n">${L(r.vd)}</td><td class="n">${L(r.sub)}</td></tr>`; }).join('');
   return `<table data-cols="31,10,12,16,15,16">
 ${bar('VALUACIÓN DEL INMUEBLE', 6)}
 <tr class="sub"><td colspan="6">VALOR DEL TERRENO</td></tr>
 <tr class="gris"><td colspan="2"><b>Descripción</b></td><td><b>Área (vr²)</b></td><td colspan="2"><b>Valor unitario (L/vr²)</b></td><td><b>Valor total</b></td></tr>
-<tr><td colspan="2">Terreno</td><td class="c">${c.aV2 ? f2(c.aV2) : falta('área')}</td><td colspan="2" class="n">${c.precioV2 ? L(c.precioV2) : falta('precio por vr²')}</td><td class="n">${L(c.vTerreno)}</td></tr>
+<tr><td class="iz" colspan="2">Terreno</td><td class="c">${c.aV2 ? f2(c.aV2) : falta('área')}</td><td colspan="2" class="n">${c.precioV2 ? L(c.precioV2) : falta('precio por vr²')}</td><td class="n">${L(c.vTerreno)}</td></tr>
 <tr><td colspan="5" class="n">Valor del terreno</td><td class="n">${L(c.vTerreno)}</td></tr>
 <tr class="sub"><td colspan="6">COSTO DE REPOSICIÓN (EDIFICACIÓN / MEJORAS)</td></tr>
 <tr class="gris"><td><b>Descripción</b></td><td><b>Unidad</b></td><td><b>Área</b></td><td><b>Valor unitario</b></td><td><b>Precio depreciado</b></td><td><b>Sub-total</b></td></tr>
@@ -1551,7 +1552,7 @@ ${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 15')
 }
 function paginaComentarios(d, ultima){
   const com = lineas(d.comentarios), cons = lineas(d.consideraciones);
-  const lista = (l, t) => l.length ? l.map((x, i) => `<tr><td class="j">${i + 1}.- ${esc(x)}</td></tr>`).join('') : `<tr><td>${falta(t)}</td></tr>`;
+  const lista = (l, t) => l.length ? l.map((x, i) => `<tr><td class="iz">${i + 1}.- ${esc(x)}</td></tr>`).join('') : `<tr><td>${falta(t)}</td></tr>`;
   return `<table data-cols="100">
 ${bar('COMENTARIOS', 1)}
 ${lista(com, 'escribir los comentarios en la sección 16')}
@@ -2271,7 +2272,7 @@ function informeAvance(d){
   const parr = (t, f) => { const l = String(t || '').split('\n').map(s => s.trim()).filter(Boolean); return l.length ? l.map(esc).join('<br>') : falta(f); };
   const ubic = [d.direccion, d.municipio, d.departamento].filter(Boolean).join(', ');
   const dato = (l, v, b) => `<tr><td>${l}</td><td>${b ? '<b>' + v + '</b>' : v}</td></tr>`;
-  const filas = obra.act.filter(a => a.desc || num(a.monto)).map((a, k) => `<tr><td>${String(k + 1).padStart(2, '0')}.- ${esc(a.desc)}</td><td class="n">${LS(num(a.monto))}</td><td class="c">${+pctDe(a, i).toFixed(2)}%</td><td class="n">${LS(r2(num(a.monto) * pctDe(a, i) / 100))}</td></tr>`).join('');
+  const filas = obra.act.filter(a => a.desc || num(a.monto)).map((a, k) => `<tr><td class="iz">${String(k + 1).padStart(2, '0')}.- ${esc(a.desc)}</td><td class="n">${LS(num(a.monto))}</td><td class="c">${+pctDe(a, i).toFixed(2)}%</td><td class="n">${LS(r2(num(a.monto) * pctDe(a, i) / 100))}</td></tr>`).join('');
   const espera = i < 2 && num(des.esperado) ? `Con el próximo desembolso se espera obtener un ${+num(des.esperado).toFixed(2)}% de avance.` : '';
   let html = encabezadoAvance(d, `INFORME TÉCNICO DE AVANCE DE OBRA - ${ORD[i].toUpperCase()} DESEMBOLSO`)
     + `<table class="av" data-cols="42,58"><tr><td colspan="2" class="h">I. Información General del Proyecto</td></tr>
