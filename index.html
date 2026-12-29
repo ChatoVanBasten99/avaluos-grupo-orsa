@@ -98,7 +98,7 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
 .foto input{margin-top:6px;font-size:12px}
 .fest{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.9);border-radius:10px;padding:0 6px;font-size:12px}
 .facc{display:flex;gap:4px;margin-top:6px}
-.facc .mini{flex:1;padding:4px}.facc .esport{background:var(--accent);border-color:var(--accent);color:#fff}
+.facc .mini{flex:1;padding:4px}.fenc{display:block;font-size:12px;margin-top:6px}.fenc input{width:100%;margin:0;padding:0}.facc .esport{background:var(--accent);border-color:var(--accent);color:#fff}
 .paper table.fotos img{max-width:100%;height:auto}
 /* acceso */
 .overlay.acceso{align-items:center;background:radial-gradient(circle at 80% 10%,rgba(240,90,40,.35),transparent 45%),linear-gradient(160deg,#2b2b2e,#111113)}
@@ -276,7 +276,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 .rep table.caja td.cv{font-size:11pt;text-align:center}
 .rep .naranja{color:#e0661e;font-weight:bold}
 .rep p.portada{text-align:center;margin:8px 0 6px}
-.rep p.portada img{max-width:100%;height:auto;border:3px solid #a0a0a0}
+.rep p.portada{margin:8px 0 0}
+.rep p.portada img{display:block;max-width:none;object-fit:cover}
 .rep table.pie td{background:#4a4d53;color:#fff;border:none;font-size:calc(8pt + 2pt*var(--g,0));text-align:center;padding:1px 6px}
 .rep table.pie tr:first-child td{border-top:4px solid #e8711c;padding-top:5px}
 .rep table.pie td.pt{font-weight:bold;font-size:calc(9pt + 2pt*var(--g,0))}
@@ -302,6 +303,9 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
 /* los datos cortos y los números de los cuadros van centrados; las descripciones, comentarios y observaciones (iz), a la izquierda */
 .rep table:not(.av) td,.rep table:not(.av) td.et,.rep table:not(.av) td.n,.rep table:not(.av) td.j,.rep table.avb td,.rep table.avb td.n{text-align:center}
 .rep table:not(.av) td.iz,.rep table.avb td.iz,.rep table.av td.txt,.rep table:not(.av) tr.decl td{text-align:left}
+/* las descripciones fijas de los cuadros nunca se parten en dos renglones */
+.rep table.lin tr>td:first-child:not([colspan]),.rep table.lin td.f1,.rep table.lin tr.gris td,.rep table.val tr.gris td{white-space:nowrap}
+@media (max-width:700px){#rep td{white-space:normal!important}}      /* solo la vista en el teléfono; el PDF y el Word no cambian */
 @media print{
   .rep{line-height:1.18}
   .rep .salto{border:none;margin:0;break-before:page;page-break-before:always}
@@ -813,7 +817,7 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada (ahí mismo, con «Encuadre», mueve la parte que se ve) y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 <details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
@@ -1396,6 +1400,18 @@ function pieEmpresa(){
 <tr><td colspan="3" class="pf">${esc(e.nombre)} ${esc(e.eslogan)} &nbsp;|&nbsp; ${esc(pie)}</td></tr>
 </table>`;
 }
+const proporcion = f => f.ancho && f.alto ? f.alto / f.ancho : 0.75;
+/* La foto de la portada llena el recuadro sin estirarse: lo que sobra se recorta. p = qué parte se ve (0 = arriba, 100 = abajo) */
+function recorte(f, w, h){
+  const r = proporcion(f), rc = h / w, qw = Math.min(1, r / rc), qh = Math.min(1, rc / r);      // parte visible de la foto, entre 0 y 1
+  let p = fotoSec.portadaY;
+  if(p == null){      // al inicio va al centro, o donde esté lo marcado
+    const m = marcas[f.id] || {}, eje = qh < 1 ? 1 : 0, vis = eje ? qh : qw, l = (m.pts || []).map(x => x[eje]);
+    if(m.globo) l.push(m.globo[eje ? 'y' : 'x'], m.globo[eje ? 'py' : 'px']);
+    p = l.length && vis < 0.999 ? Math.round(Math.min(1, Math.max(0, ((Math.min(...l) + Math.max(...l)) / 2 - vis / 2) / (1 - vis))) * 100) : 50;
+  }
+  return {p, x: (1 - qw) * p / 100, y: (1 - qh) * p / 100, w: qw, h: qh};
+}
 function portada(d){
   const e = nombreEmpresa();
   const serv = String(config.servicios || 'Avalúos • Ingeniería • Construcción').split('•').map(s => s.trim()).filter(Boolean);
@@ -1426,10 +1442,11 @@ ${pieEmpresa().replace('class="pie"', `class="pie" style="--g:${g}"`)}`; };
   for(const g of f ? [0, 0.25, 0.5, 0.75, 1] : [1, 0.75, 0.5, 0.25, 0]){
     const libre = H - 14 - 36 * g - altoDe(hacer(g, 0, ''));
     if(!f){ if(libre >= 0 || !g) return hacer(g, Math.max(0, libre), ''); continue; }
-    const t = encaje(f, 640, Math.max(200, libre - 24));
+    const w = Math.floor(HOJA.w - 2 * HOJA.mx), t = {w, h: Math.round(Math.min(Math.max(200, libre - 24), w * proporcion(f)))};      // del mismo ancho que los recuadros
     if(!mejor || t.w * t.h >= mejor.t.w * mejor.t.h * 0.97) mejor = {g, t, aire: Math.max(0, libre - 24 - t.h)};
   }
-  return hacer(mejor.g, mejor.aire, `<p class="portada"><img src="${urlDe(f)}" width="${mejor.t.w}" height="${mejor.t.h}" alt="Fachada"></p>`);
+  const {w, h} = mejor.t, q = recorte(f, w, h);
+  return hacer(mejor.g, mejor.aire, `<p class="portada"><img src="${urlDe(f)}" width="${w}" height="${h}" data-rec="${q.x.toFixed(5)},${q.y.toFixed(5)},${q.w.toFixed(5)},${q.h.toFixed(5)}" style="width:100%;height:auto;aspect-ratio:${w}/${h};object-position:${q.p}% ${q.p}%" alt="Fachada"></p>`);
 }
 // alto que ocupa un pedazo del informe en la hoja carta
 let cajaAlto = null;
@@ -1458,16 +1475,16 @@ ${rumbosUsados(d).map(([s, k]) => `<tr><td class="c">${s}:</td><td class="c">${m
 <tr><td class="c"${ug.length > 1 ? '' : ' colspan="2"'} rowspan="2">${l}</td><td class="c">Metros cuadrados (m²)</td><td class="c">Varas cuadradas</td>${ug.map(u => `<td class="c">${u[0]}</td>`).join('')}</tr>
 <tr><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${ug.map(u => `<td class="c">${v2 ? f2(v2 * M2_POR_V2 / u[2]) : '—'}</td>`).join('')}</tr>`;
   const area = (l, v2, fin) => `<tr><td class="iz">${l}</td><td class="c">${v2 ? f2(v2 * M2_POR_V2) : falta('área')}</td><td class="c">${v2 ? f2(v2) : '—'}</td>${fin}</tr>`;
-  return `<table data-cols="18,19,25,17,21">
+  return `<table class="lin" data-cols="21,22,20,17,20">
 ${bloque('DIMENSIONES Y COLINDANCIAS DEL TERRENO, SEGÚN ESCRITURA PÚBLICA', k => d[k], 'Área según escritura:', c.v2Esc)}
 </table>
-<table data-cols="23,14,18,15,12,18">
+<table class="lin" data-cols="23,14,18,15,12,18">
 <tr><td>Ubicación del inmueble:</td><td class="c">${val(d, 'ubicManzana')}</td><td class="c">Forma del terreno:</td><td class="c">${val(d, 'forma')}</td><td class="c">Topografía:</td><td class="c">${val(d, 'topografia')}</td></tr>
 </table>
-<table data-cols="18,19,25,17,21">
+<table class="lin" data-cols="21,22,20,17,20">
 ${bloque('DIMENSIONES Y COLINDANCIAS ENCONTRADAS EN EL TERRENO', enc, 'Área encontrada:', c.v2Enc)}
 </table>
-<table data-cols="20,15,17,15,33">
+<table class="lin" data-cols="20,14,14,25,27">
 <tr class="gris"><td>Descripción</td><td>m²</td><td>vr²</td><td>Área utilizada avalúo (vr²)</td><td>Comentarios</td></tr>
 ${area('Área según escritura', c.v2Esc, `<td class="c" rowspan="3"><b>${c.aV2 ? f2(c.aV2) : '—'}</b></td><td class="iz" rowspan="3">${comentarioAreas(d, c)}</td>`)}
 ${area('Área encontrada', c.v2Enc, '')}
@@ -1493,7 +1510,7 @@ form.addEventListener('click', e => {
   avisoCorto(`${desc}: ${ya ? 'cantidad actualizada' : 'agregado'} en la sección 15. Falta el valor unitario.`);
 });
 function paginaDatos(d, c){
-  return `<table data-cols="38,62">
+  return `<table class="lin" data-cols="38,62">
 ${bar('DATOS DEL VALUADOR', 2)}
 <tr><td class="et">Nombre:</td><td>${val(d, 'valNombre')}</td></tr>
 <tr><td class="et">Colegiación N°:</td><td>${val(d, 'valColeg')}</td></tr>
@@ -1506,7 +1523,7 @@ ${d.proposito ? `<tr><td class="et">Propósito del avalúo:</td><td>${esc(d.prop
 <tr><td class="et">Dirección:</td><td>${[d.municipio, d.departamento].filter(Boolean).map(esc).join(', ') || falta('municipio y departamento')}</td></tr>
 <tr><td class="et">Fecha de levantamiento:</td><td>${d.fechaInsp ? fecha(d.fechaInsp) : falta('completar')}</td></tr>
 </table>
-<table data-cols="38,15,16,15,16">
+<table class="lin" data-cols="38,15,16,15,16">
 ${bar('DATOS DEL TERRENO', 5)}
 <tr><td class="et">Dirección del inmueble según escritura:</td><td class="iz" colspan="4"><b>${val(d, 'dirEscritura')}</b></td></tr>
 <tr><td class="et">Dirección del inmueble con referencia:</td><td class="iz" colspan="4">${val(d, 'dirReferencia')}</td></tr>
@@ -1515,7 +1532,7 @@ ${bar('DATOS DEL TERRENO', 5)}
 <tr><td class="et">Tipo de ocupación:</td><td class="c" colspan="2">${val(d, 'ocupacion')}</td><td class="c">Rural</td><td class="c">${X(d.zonaUR === 'Rural')}</td></tr>
 <tr><td class="et">Tipo de dominio:</td><td class="c">Pleno</td><td class="c">${X(d.dominio !== 'Útil')}</td><td class="c">Útil</td><td class="c">${X(d.dominio === 'Útil')}</td></tr>
 </table>
-<table data-cols="16,14,20,14,14,22">
+<table class="lin" data-cols="16,14,20,14,14,22">
 ${bar('INFORMACIÓN REGISTRAL DEL TERRENO', 6)}
 <tr><td class="c">Instrumento N°:</td><td class="c">${val(d, 'instrumento')}</td><td class="c">Fecha:</td><td class="c">${d.fechaInstr ? fCorta(d.fechaInstr) : falta('fecha')}</td><td class="c">Notario:</td><td class="c">${val(d, 'notario')}</td></tr>
 <tr><td class="c">Circunscripción:</td><td class="c">${val(d, 'circunscripcion')}</td><td class="c">Departamento:</td><td class="c">${esc(d.regDepto || d.departamento) || falta('completar')}</td><td class="c">Matrícula N°:</td><td class="c"><b>${val(d, 'matricula')}</b></td></tr>
@@ -1549,12 +1566,12 @@ function paginaConstruccion(d){
                ['Balcones:', d.matBalcones], ['Baños:', d.matBanos], ['Pintura:', d.matPintura], ['Instalaciones hidrosanitarias:', d.matHidro],
                ['Instalaciones eléctricas:', d.matElec]];
   const distrib = d.distribTexto ? esc(d.distribTexto) : textoDistribucion();
-  const cuadros = sel => o => `<td>${o}</td><td class="c">${o === sel ? '■' : '□'}</td>`;
+  const cuadros = sel => o => `<td class="f1">${o}</td><td class="c">${o === sel ? '■' : '□'}</td>`;
   const GEN = ['Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'], MAN = ['No', 'Poco frecuente', 'Frecuente', 'Muy frecuente', 'Continuo'];
-  const fis = (lbl, sel, lblE, est) => `<tr><td>${lbl}</td><td>Si</td><td class="c">${sel === 'Si' ? '■' : '□'}</td><td>No</td><td class="c">${sel === 'Si' ? '□' : '■'}</td><td colspan="2">${lblE}</td><td class="iz" colspan="4">${esc(est || '')}</td></tr>`;
-  return `<table data-cols="26,27,18,29">
+  const fis = (lbl, sel, lblE, est) => `<tr><td>${lbl}</td><td>Si</td><td class="c">${sel === 'Si' ? '■' : '□'}</td><td>No</td><td class="c">${sel === 'Si' ? '□' : '■'}</td><td class="f1" colspan="2">${lblE}</td><td class="iz" colspan="4">${esc(est || '')}</td></tr>`;
+  return `<table class="lin" data-cols="27,26,18,29">
 ${bar('SERVICIOS COMPLEMENTARIOS EN EL ENTORNO', 4)}
-${ent.map(r => `<tr><td class="iz">${r[0]}</td><td class="iz">${opc(d, r[1])}</td><td class="iz">${r[2]}</td><td class="iz">${opc(d, r[3])}</td></tr>`).join('')}
+${ent.map(r => `<tr><td class="iz">${r[0]}</td><td class="iz">${opc(d, r[1])}</td><td class="iz f1">${r[2]}</td><td class="iz">${opc(d, r[3])}</td></tr>`).join('')}
 ${d.entObs ? `<tr><td class="iz"><b>Observación:</b></td><td class="iz" colspan="3">${esc(d.entObs)}</td></tr>` : ''}
 ${bar('CARACTERÍSTICAS DEL ENTORNO', 4)}
 <tr><td class="c"><b>Descripción</b></td><td colspan="3" class="c"><b>Comentarios</b></td></tr>
@@ -1564,14 +1581,14 @@ ${bar('DISTRIBUCIÓN DE AMBIENTES', 4)}
 ${bar('MATERIALES DE CONSTRUCCIÓN DE LAS MEJORAS CONSTRUIDAS', 4)}
 ${mat.map(([l, x]) => `<tr><td class="iz">${l}</td><td class="iz" colspan="3">${x ? esc(x) : falta('completar')}</td></tr>`).join('')}
 </table>
-<table data-cols="17,20,14,18,18,13">
+<table class="lin" data-cols="17,20,14,18,18,13">
 ${bar('SERVICIOS BÁSICOS EN LA ZONA', 6)}
 <tr><td class="c">Agua potable</td><td class="c">${SP(d, 'sAgua', 'pAgua')}</td><td class="c">Internet/cable</td><td class="c">${SP(d, 'sInternet', 'pInternet')}</td><td class="c">Calle pavimentada</td><td class="c">${SNq(d, 'sPavimentada')}</td></tr>
 <tr><td class="c">Teléfono/celular</td><td class="c">${SP(d, 'sTel', 'pTel')}</td><td class="c">${d.sFosa && d.pFosa ? esc(d.pFosa) : 'Fosa séptica'}</td><td class="c">${SNq(d, 'sFosa')}</td><td class="c">Calle terracería</td><td class="c">${SNq(d, 'sTerraceria')}</td></tr>
 <tr><td class="c">Energía eléctrica</td><td class="c">${SP(d, 'sLuz', 'pLuz')}</td><td class="c">Alcantarillado</td><td class="c">${SNq(d, 'sAlcant')}</td><td class="c">Otros</td><td class="c">${esc(d.sOtros || '')}</td></tr>
 ${d.sCisterna ? `<tr><td class="c">Cisterna</td><td class="c">${SN(d.sCisterna)}</td><td class="c">Medidas</td><td class="c" colspan="3">${medCisterna(d) ? medCisterna(d).txt : (d.sCisterna ? falta('medidas de la cisterna') : '—')}</td></tr>` : ''}
 </table>
-<table data-cols="20,8,4,14,4,12,4,14,4,12,4">
+<table class="lin" data-cols="20,8,4,14,4,12,4,14,4,12,4">
 <tr class="gris"><td colspan="11" class="tcond">Condiciones a la fecha de la inspección</td></tr>
 <tr><td>Condición general:</td>${GEN.map(cuadros(d.condGeneral)).join('')}</tr>
 <tr><td>Mantenimiento:</td>${MAN.map(cuadros(d.mantenimiento)).join('')}</tr>
@@ -1581,7 +1598,7 @@ ${fis('Presencia de grietas:', d.grietas, 'Estado de grietas:', d.estGrietas)}
 }
 function paginaValuacion(d, c){
   const filas = mejoras.map((m, i) => { const r = c.mej[i]; return `<tr><td class="iz">${m.desc ? esc(m.desc) : falta('descripción')}</td><td class="c">${esc(m.unidad || '')}</td><td class="c">${f2(r.cant)}</td><td class="n">${L(r.vu)}</td><td class="n">${L(r.vd)}</td><td class="n">${L(r.sub)}</td></tr>`; }).join('');
-  return `<table data-cols="31,10,12,16,15,16">
+  return `<table class="val" data-cols="29,9,11,16,18,17">
 ${bar('VALUACIÓN DEL INMUEBLE', 6)}
 <tr class="sub"><td colspan="6">VALOR DEL TERRENO</td></tr>
 <tr class="gris"><td colspan="2"><b>Descripción</b></td><td><b>Área (vr²)</b></td><td colspan="2"><b>Valor unitario (L/vr²)</b></td><td><b>Valor total</b></td></tr>
@@ -2057,7 +2074,7 @@ function pintarFotos(lst){
       <select data-fs title="Sección">${opcionesSec(secFoto(f))}</select>
       <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
       <div class="facc"><button type="button" class="mini" data-fe title="Marcar el terreno con línea punteada o con un globo">✏️ ${marcas[f.id] && (marcas[f.id].pts || []).length ? 'Cambiar trazo' : 'Trazar terreno'}</button><button type="button" class="mini" data-fg title="Poner un globo de diálogo">💬 ${marcas[f.id] && marcas[f.id].globo ? 'Cambiar globo' : 'Globo'}</button></div>
-      ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>`}
+      ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>${f === port ? `<label class="fenc">Encuadre en la portada<input type="range" min="0" max="100" data-fy value="${recorte(f, 672, 340).p}"></label>` : ''}`}
     </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
   $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
   pintarSecciones();
@@ -2095,7 +2112,7 @@ async function quitarFoto(id){
   if(!confirm('¿Quitar esta foto del informe?')) return;
   const f = fotos[i]; f.borrar = true; await DB.set('fotos', f.id, f);
   fotos.splice(i, 1);
-  if(fotoSec[id] || marcas[id] || fotoSec.portada === id){ delete fotoSec[id]; delete marcas[id]; if(fotoSec.portada === id) delete fotoSec.portada; programarGuardado(); }
+  if(fotoSec[id] || marcas[id] || fotoSec.portada === id){ delete fotoSec[id]; delete marcas[id]; if(fotoSec.portada === id){ delete fotoSec.portada; delete fotoSec.portadaY; } programarGuardado(); }
   pintarFotos(fotos); subirPendientes();
 }
 form.addEventListener('change', e => {
@@ -2104,7 +2121,12 @@ form.addEventListener('change', e => {
   agregarFotos(el.files, sec).then(() => { const n = fotos.filter(f => !antes.has(f.id)); if(sec === 'aereas' && n.length === 1) abrirMarca(n[0].id); });
   el.value = '';
 });
-function ponerPortada(id){ fotoSec.portada = id; pintarFotos(fotos); programarGuardado(); }
+form.addEventListener('input', e => {
+  if(!e.target.hasAttribute('data-fy')) return;
+  fotoSec.portadaY = +e.target.value; const im = $('#rep p.portada img'); if(im) im.style.objectPosition = `${e.target.value}% ${e.target.value}%`;
+});
+form.addEventListener('change', e => { if(e.target.hasAttribute('data-fy')){ $('#rep').innerHTML = informe(); programarGuardado(); } });
+function ponerPortada(id){ if(fotoSec.portada !== id) delete fotoSec.portadaY; fotoSec.portada = id; pintarFotos(fotos); programarGuardado(); }
 form.addEventListener('click', e => {
   if(e.target.hasAttribute('data-fp')){ ponerPortada(e.target.closest('[data-id]').dataset.id); avisoCorto('Esta foto sale en la portada.'); }
 });
@@ -3010,10 +3032,11 @@ async function crearDocx(){
     imgs.push({rid, archivo, datos});
     const cx = Math.round((+img.getAttribute('width') || img.naturalWidth || 200) * 9525);
     const cy = Math.round((+img.getAttribute('height') || img.naturalHeight || 150) * 9525);
-    const id = ++idDib;
+    const id = ++idDib, q = (img.dataset.rec || '').split(',').map(Number), mil = v => Math.max(0, Math.round(v * 1e5));
+    const corte = q.length === 4 ? `<a:srcRect l="${mil(q[0])}" t="${mil(q[1])}" r="${mil(1 - q[0] - q[2])}" b="${mil(1 - q[1] - q[3])}"/>` : '';
     return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Imagen ${id}"/>`
       + `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="${archivo}"/><pic:cNvPicPr/></pic:nvPicPr>`
-      + `<pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
+      + `<pic:blipFill><a:blip r:embed="${rid}"/>${corte}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
       + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
   }
   // El Word copia el estilo que el navegador le calcula a cada elemento del informe (colores, bordes, alineación, tamaños)
@@ -3181,11 +3204,11 @@ async function armarHojas(){
   });
   document.body.appendChild(caja);
   const imgs = new Map(), hojas = [], alto = HOJA.h - 2 * HOJA.my;
-  const tomarImg = async (src, w, foto, fino) => {      // foto = sin transparencia, va en JPG
-    const clave = src.length > 300 ? src.length + src.slice(-80) + Math.round(w) : src + Math.round(w); if(imgs.has(clave)) return clave;
-    const im = await abrirImg(src), k = Math.min(1, w * (fino ? 4 : 2.6) / im.naturalWidth), cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
-    const g = cv.getContext('2d'); if(foto){ g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); } g.drawImage(im, 0, 0, cv.width, cv.height);
+  const tomarImg = async (src, w, foto, fino, rec) => {      // foto = sin transparencia, va en JPG
+    const clave = (src.length > 300 ? src.length + src.slice(-80) + Math.round(w) : src + Math.round(w)) + (rec || ''); if(imgs.has(clave)) return clave;
+    const im = await abrirImg(src), q = rec ? rec.split(',').map(Number) : [0, 0, 1, 1], nw = im.naturalWidth, nh = im.naturalHeight, k = Math.min(1, w * (fino ? 4 : 2.6) / (nw * q[2])), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(nw * q[2] * k)); cv.height = Math.max(1, Math.round(nh * q[3] * k));
+    const g = cv.getContext('2d'); if(foto){ g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); } g.drawImage(im, nw * q[0], nh * q[1], nw * q[2], nh * q[3], 0, 0, cv.width, cv.height);
     imgs.set(clave, {cv, foto}); return clave;
   };
   try {
@@ -3245,7 +3268,7 @@ async function armarHojas(){
             borde(c, r, el === c);
             for(const im of c.querySelectorAll('img')){
               const q = R(im.getBoundingClientRect()), g = parseFloat(getComputedStyle(im).borderTopWidth) || 0, src = im.getAttribute('src') || ''; if(!src || !q.w) continue;
-              ops.push({k: 'i', x: q.x + g, y: q.y + g, w: q.w - 2 * g, h: q.h - 2 * g, m: await tomarImg(src, q.w, !src.startsWith('data:'), q.w * q.h > 330000)}); if(g) borde(im, q, true);
+              ops.push({k: 'i', x: q.x + g, y: q.y + g, w: q.w - 2 * g, h: q.h - 2 * g, m: await tomarImg(src, q.w, !src.startsWith('data:'), q.w * q.h > 330000, im.dataset.rec)}); if(g) borde(im, q, true);
             }
             textos(c);
           }
