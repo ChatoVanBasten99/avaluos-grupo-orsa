@@ -93,6 +93,8 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
 .rep .portada{text-align:center;font-size:9.5pt;color:#444;margin:6px 0 0}
 .rep .portada img{max-width:100%;height:auto;border:1px solid #ccc}
 .rep h3{font-size:10.5pt;margin:12px 0 4px;color:#c8441a;page-break-after:avoid}
+.aviso-des{border:1px solid var(--accent);border-radius:8px;padding:10px;margin:8px 0;font-size:13px}.aviso-des button{margin-top:8px}
+.fsec.grande .fotos-grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .fsec .fotos-grid{flex:1 1 100%}
 .fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .foto{position:relative;border:1px solid var(--line);border-radius:6px;padding:6px;background:#faf8f6}
@@ -819,8 +821,10 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <label class="add">📷 Tomar foto<input type="file" id="fCamara" accept="image/*" capture="environment" hidden></label>
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
+  <div id="avisoDes" class="aviso-des" hidden></div>
+  <div id="avisoRep" class="aviso-des" hidden></div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están las fotos del informe, menos el croquis, el plano y la calle de acceso, que se manejan en su propia sección. Con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada (ahí mismo, con «Encuadre», mueve la parte que se ve) y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están las fotos del informe, menos las que agregó arriba (croquis, plano, terreno, entorno, dron y calle de acceso), que se manejan en su propia sección y no se repiten aquí. Con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada (ahí mismo, con «Encuadre», mueve la parte que se ve) y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 <details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
@@ -2130,8 +2134,8 @@ function comprimir(file, lado = 1600, calidad = 0.72){
 }
 function urlDe(f){ const m = urlsMarc[f.id]; return m && m.clave === claveMarca(f.id) ? m.url : urlFoto(f); }   // con la línea del terreno, si tiene
 function urlFoto(f){ return urlsFotos[f.id] || (urlsFotos[f.id] = URL.createObjectURL(f.blob)); }
-// El croquis, el plano y la calle se manejan completos en su propia sección y no se repiten abajo, con las demás fotos
-const conCajon = s => tipoInf !== 'avance' && ['croquis', 'plano', 'calle'].includes(s) ? s : '';
+// Las fotos que tienen su propia sección se manejan completas ahí y no se repiten abajo, con las demás
+const conCajon = s => tipoInf !== 'avance' && ['croquis', 'plano', 'aereas', 'calle', 'terreno', 'entorno'].includes(s) ? s : '';
 const delCajon = c => fotos.filter(f => conCajon(secFoto(f)) === c);
 function tarjetaFoto(f, i){
   const port = fotoPortada();
@@ -2146,6 +2150,7 @@ function tarjetaFoto(f, i){
       ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>${f === port ? `<label class="fenc">Encuadre en la portada<input type="range" min="0" max="100" data-fy value="${recorte(f, 672, 340).p}"></label>` : ''}`}
     </div>`;
 }
+let tmrRep = null;
 function pintarFotos(lst){
   fotos = lst.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
   fotos.forEach(urlDe);
@@ -2154,11 +2159,13 @@ function pintarFotos(lst){
   $('#nFotos').textContent = abajo.length ? `(${abajo.length})` : '';
   pintarSecciones();
   $('#rep').innerHTML = informe();
+  clearTimeout(tmrRep); tmrRep = setTimeout(() => buscarRepetidas().catch(e => console.warn('repetidas', e)), 700);
   prepararMarcas().then(c => { if(c) pintarFotos(fotos); });
 }
 /* fotos por sección */
 const nombreAmb = r => r.tipo + (r.detalle ? ' ' + r.detalle : '');
-function secFoto(f){ return fotoSec[f.id] || ''; }
+// La sección también se guarda junto con la foto: si la app se cierra al agregarla, no cae con las demás
+function secFoto(f){ const s = fotoSec[f.id]; return s == null ? f.sec || '' : s; }
 function secciones(){
   if(tipoInf === 'avance') return ORD.map((n, i) => ['des:' + (i + 1), n + ' desembolso']);
   return [['fachada', 'Fachada'], ['croquis', 'Croquis de ubicación'], ['plano', 'Plano topográfico'], ['aereas', 'Imágenes aéreas (dron)'], ['calle', 'Calle de acceso'],
@@ -2167,15 +2174,18 @@ function secciones(){
 }
 function opcionesSec(sel){
   const lst = secciones(); if(sel && !lst.some(s => s[0] === sel)) sel = '';
-  return [['', 'Otras fotos'], ...lst].map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  return [['', tipoInf === 'avance' ? 'Sin desembolso (no sale)' : 'Otras fotos'], ...lst].map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
 }
 const botonesSec = (s, lst, box) => `<label class="fb">📷 ${lst.length ? 'Otra foto' : esc(box.dataset.txt || 'Tomar foto')}<input type="file" accept="image/*" capture="environment" data-sec="${s}" hidden></label>`
       + `<label class="fb">🖼️ Galería<input type="file" accept="image/*" multiple data-sec="${s}" hidden></label>` + (s === 'croquis' ? `<button type="button" class="fb" data-mapa="${s}">🗺️ Abrir mapa</button>` : '');
+const sinDes = () => tipoInf === 'avance' ? fotos.filter(f => !/^des:[123]$/.test(secFoto(f))) : [];      // en un avance, las que no salen en ninguna visita
 function pintarSecciones(){
+  const n = sinDes().length; $('#avisoDes').hidden = !n;
+  $('#avisoDes').innerHTML = n ? `⚠ ${n === 1 ? 'Hay 1 foto que no sale' : `Hay ${n} fotos que no salen`} en el informe porque no ${n === 1 ? 'tiene' : 'tienen'} desembolso.<br><button type="button" class="add" data-pd>${n === 1 ? 'Ponerla' : 'Ponerlas todas'} en el ${ORD[obra.actual].toLowerCase()} desembolso</button>` : '';
   document.querySelectorAll('.fsec').forEach(box => {
     const s = box.dataset.sec, lst = fotos.filter(f => secFoto(f) === s);
     if(s === 'aereas'){
-      box.innerHTML = lst.map(f => `<div class="dron" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><div><button type="button" class="add" data-fe>✏️ ${marcas[f.id] && (marcas[f.id].pts || []).length ? 'Cambiar el trazo' : 'Trazar terreno'}</button> <button type="button" class="add" data-fg>💬 ${marcas[f.id] && marcas[f.id].globo ? 'Cambiar el globo' : 'Globo'}</button> <button type="button" class="mini" data-fq>Quitar foto</button></div></div>`).join('')
+      box.innerHTML = (lst.length ? `<div class="fotos-grid">${lst.map(tarjetaFoto).join('')}</div>` : '')
         + `<label class="fb">🚁 ${lst.length ? 'Agregar otra foto del dron' : 'Subir foto del dron'}<input type="file" accept="image/*" multiple data-sec="aereas" hidden></label>`;
       return;
     }
@@ -2201,6 +2211,11 @@ form.addEventListener('input', e => {
   fotoSec.portadaY = +e.target.value; const im = $('#rep p.portada img'); if(im) im.style.objectPosition = `${e.target.value}% ${e.target.value}%`;
 });
 form.addEventListener('change', e => { if(e.target.hasAttribute('data-fy')){ $('#rep').innerHTML = informe(); programarGuardado(); } });
+form.addEventListener('click', e => {
+  if(!e.target.hasAttribute('data-pd')) return;
+  const l = sinDes(); l.forEach(f => { fotoSec[f.id] = 'des:' + (obra.actual + 1); });
+  pintarFotos(fotos); programarGuardado(); avisoCorto(`✓ ${l.length} foto${l.length > 1 ? 's' : ''} en el ${ORD[obra.actual].toLowerCase()} desembolso.`);
+});
 function ponerPortada(id){ if(fotoSec.portada !== id) delete fotoSec.portadaY; fotoSec.portada = id; pintarFotos(fotos); programarGuardado(); }
 form.addEventListener('click', e => {
   if(e.target.hasAttribute('data-fp')){ ponerPortada(e.target.closest('[data-id]').dataset.id); avisoCorto('Esta foto sale en la portada.'); }
@@ -2241,22 +2256,75 @@ async function cargarFotos(id, filas){   // filas = ya se consultó la nube y so
     await pintarGuardadas(id);
   } catch(e){ console.warn('fotos', e); }
 }
+/* fotos repetidas: se compara la imagen en pequeño, así se reconoce aunque se haya subido desde otro aparato */
+const huellas = {};
+async function huella(f){
+  if(huellas[f.id]) return huellas[f.id];
+  const im = await abrirImg(urlFoto(f)), n = 32, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  const g = cv.getContext('2d', {willReadFrequently: true}); g.drawImage(im, 0, 0, n, n);
+  const p = g.getImageData(0, 0, n, n).data, l = new Uint8Array(n * n * 3); for(let i = 0; i < n * n; i++) for(let k = 0; k < 3; k++) l[i * 3 + k] = p[i * 4 + k];
+  return huellas[f.id] = {l, r: im.naturalWidth / im.naturalHeight};
+}
+async function mismaImagen(a, b){
+  try {
+    const [x, y] = [await huella(a), await huella(b)]; if(Math.abs(x.r / y.r - 1) > 0.01) return false;
+    let s = 0; for(let i = 0; i < x.l.length; i++){ const d = Math.abs(x.l[i] - y.l[i]); if(d > 12) return false; s += d; }
+    return s / x.l.length < 1.5;
+  } catch(e){ return false; }
+}
+// Lo que ya está en el informe con la misma imagen. En dos secciones propias distintas, o en dos desembolsos, sí se permite.
+async function yaEsta(f, sec){
+  for(const o of fotos.slice()){ const s = secFoto(o); if((s === sec || !s || !sec) && await mismaImagen(f, o)) return o; }
+  return null;
+}
+let repetidas = [], buscando = 0;
+async function buscarRepetidas(){      // las de abajo que son iguales a otra del informe
+  const vez = ++buscando, id = actualId, l = [];
+  if(tipoInf !== 'avance') for(const f of delCajon('')){
+    for(const o of fotos.slice()) if(o !== f && !l.includes(o) && (conCajon(secFoto(o)) || (secFoto(o) === secFoto(f) && fotos.indexOf(o) < fotos.indexOf(f))) && await mismaImagen(f, o)){ l.push(f); break; }
+    if(vez !== buscando || id !== actualId) return;
+  }
+  repetidas = l; const n = l.length; $('#avisoRep').hidden = !n;
+  $('#avisoRep').innerHTML = n ? `⚠ Aquí abajo hay ${n === 1 ? '1 foto repetida' : n + ' fotos repetidas'} que ya ${n === 1 ? 'está' : 'están'} en el informe.<br><button type="button" class="add" data-qrep>Quitar ${n === 1 ? 'la repetida' : 'las repetidas'}</button>` : '';
+}
+form.addEventListener('click', async e => {
+  if(!e.target.hasAttribute('data-qrep') || !repetidas.length) return;
+  const l = repetidas.filter(f => fotos.includes(f)); if(!l.length || !confirm(`¿Quitar ${l.length === 1 ? 'la foto repetida' : 'las ' + l.length + ' fotos repetidas'} de abajo?\n\nLa otra copia se queda en el informe.`)) return;
+  e.target.disabled = true;
+  for(const f of l){
+    let queda = null; for(const o of fotos) if(o !== f && !l.includes(o) && await mismaImagen(f, o)){ queda = o; break; }
+    if(!queda) continue;
+    if(f.descripcion && !queda.descripcion){ queda.descripcion = f.descripcion; if(queda.subida) queda.meta = true; await DB.set('fotos', queda.id, queda); }
+    if(marcas[f.id] && !marcas[queda.id]) marcas[queda.id] = marcas[f.id];
+    if(fotoSec.portada === f.id) fotoSec.portada = queda.id;
+    delete marcas[f.id]; delete fotoSec[f.id];
+    f.borrar = true; await DB.set('fotos', f.id, f); fotos = fotos.filter(x => x.id !== f.id);
+  }
+  pintarFotos(fotos); await guardarYa(); avisoCorto('✓ Fotos repetidas quitadas.');
+});
 async function agregarFotos(files, sec = ''){
   files = [...files]; if(!files.length) return;
+  if(!sec && tipoInf === 'avance') sec = 'des:' + (obra.actual + 1);      // en los avances toda foto es de la visita que se está llenando
   if(!actualId){ actualId = crypto.randomUUID(); autorActual = yo.id; }
-  await guardarYa();
+  await guardarLocal();      // sin esperar a la nube: con mala señal la foto tardaba en guardarse
   let orden = fotos.length ? Math.max(...fotos.map(f => f.orden || 0)) + 1 : 0;
   estado('Procesando fotos…');
-  const id = actualId;
+  const id = actualId; let ya = 0, movidas = 0;
   for(const file of files){
     try {
       const {blob, ancho, alto} = await (sec === 'plano' ? comprimir(file, 3000, 0.85) : comprimir(file));      // el plano se guarda más nítido para que se lean las medidas
-      const rec = {id: crypto.randomUUID(), informe_id: id, blob, descripcion: '', orden: orden++, ancho, alto, subida: false};
+      const rec = {id: crypto.randomUUID(), informe_id: id, blob, descripcion: '', orden: orden++, ancho, alto, subida: false, sec};
+      const otra = actualId === id ? await yaEsta(rec, sec) : null;
+      if(otra){      // es la misma imagen: no se repite, solo se pasa a la sección que se pidió
+        if(sec && !secFoto(otra)){ fotoSec[otra.id] = sec; movidas++; } else ya++;
+        continue;
+      }
       await DB.set('fotos', rec.id, rec);
       if(actualId === id){ fotos.push(rec); if(sec) fotoSec[rec.id] = sec; }
     } catch(e){ alert('No se pudo leer una de las fotos: ' + e.message); }
   }
   if(actualId === id) pintarFotos(fotos);
+  if(movidas || ya) avisoCorto([movidas ? `${movidas === 1 ? 'Esa foto ya estaba abajo: se pasó' : movidas + ' fotos ya estaban abajo: se pasaron'} a esta sección.` : '', ya ? `${ya === 1 ? '1 foto ya estaba en el informe y no se repitió' : ya + ' fotos ya estaban en el informe y no se repitieron'}.` : ''].filter(Boolean).join(' '));
   if(sec && actualId === id) await guardarYa(); else subirPendientes();
 }
 $('#fCamara').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
@@ -2265,7 +2333,8 @@ let fotoTmr;
 form.addEventListener('change', e => {
   if(!e.target.hasAttribute('data-fs')) return;
   const id = e.target.closest('.foto').dataset.id;
-  if(e.target.value) fotoSec[id] = e.target.value; else delete fotoSec[id];
+  fotoSec[id] = e.target.value;
+  if(conCajon(e.target.value)) avisoCorto(`La foto está ahora arriba, en «${secciones().find(s => s[0] === e.target.value)[1]}».`);
   pintarFotos(fotos); programarGuardado();
 });
 form.addEventListener('input', async e => {
@@ -2647,7 +2716,7 @@ $('#eMenos').addEventListener('click', () => eCentro(1 / 1.5));
 $('#eDeshacer').addEventListener('click', () => { if(E.hist.length){ const h = E.hist.pop(); E.pts = h.pts; E.globo = h.globo; eVerGlobo(); ePintar(); } });
 function globoNuevo(){   // señala el centro de lo marcado (o de la foto) y el cuadro queda arriba o abajo, donde haya campo
   const n = E.pts.length, px = n ? E.pts.reduce((s, p) => s + p[0], 0) / n : 0.5, py = n ? E.pts.reduce((s, p) => s + p[1], 0) / n : 0.55;
-  const terreno = n || ['aereas', 'terreno'].includes(fotoSec[E.foto]);      // en las demás fotos el texto lo escribe el evaluador
+  const terreno = n || ['aereas', 'terreno'].includes(secFoto({id: E.foto, ...fotos.find(f => f.id === E.foto)}));      // en las demás fotos el texto lo escribe el evaluador
   return {t: terreno ? 'Terreno' : '', v: 'Escriba el texto', x: Math.min(0.85, Math.max(0.15, px)), y: py > 0.4 ? py - 0.3 : py + 0.3, px, py};
 }
 $('#eGlobo').addEventListener('click', () => { eRecordar(); E.globo = E.globo ? null : globoNuevo(); eVerGlobo(); ePintar(); });
@@ -3049,7 +3118,7 @@ function nombreArchivo(ext){
 function descargar(nombre, contenido, tipo){
   const url = URL.createObjectURL(new Blob(contenido, {type: tipo}));
   const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 120000);
 }
 const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
 $('#fAbrir').addEventListener('change', e => {
@@ -3445,7 +3514,7 @@ $('#panelBajar').addEventListener('click', async e => {
   $('#panelBajar').hidden = true; const pdf = b.dataset.baja === 'pdf'; estado(`Preparando ${pdf ? 'PDF' : 'Word'}…`);
   try {
     descargar(nombreArchivo(pdf ? '.pdf' : '.docx'), [pdf ? (await crearPdf()).blob : await crearDocx()], pdf ? 'application/pdf' : DOCX_MIME);
-    estado(`${pdf ? 'PDF' : 'Word'} descargado ✓`); avisoCorto('Guardado en «Descargas».');
+    estado(`${pdf ? 'PDF' : 'Word'} descargado ✓`); avisoCorto(`⬇ «${nombreArchivo(pdf ? ".pdf" : ".docx")}» está en la carpeta Descargas` + (/Android|iPhone|iPad/.test(navigator.userAgent) ? "." : ". Con Ctrl + J puede verlo."));
   } catch(er){ estado(''); console.error(er); alert('No se pudo descargar: ' + msgError(er)); }
 });
 $('#bNuevo').addEventListener('click', async () => { const t = await elegirTipo(); if(t) await nuevoInforme(t); });
