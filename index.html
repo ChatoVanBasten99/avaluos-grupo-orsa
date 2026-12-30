@@ -222,6 +222,7 @@ body[data-tipo="avance"] .solo-avaluo,body:not([data-tipo="avance"]) .solo-avanc
 .lienzo{flex:1;min-height:180px;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative;isolation:isolate;background:#ddd}
 .barraM{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .barraM .add{margin:0}
+.barraM .fb.on{background:var(--accent);color:#fff}
 .barraM label{margin:0;display:flex;align-items:center;gap:5px;font-size:13px}
 .barraM label input[type=checkbox]{width:auto;margin:0}
 .barraM select{width:auto;margin:0}
@@ -376,6 +377,8 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
     <div class="lienzo" id="mMapa"></div>
     <div class="barraM">
       <button type="button" class="fb" id="mTipo">🛰️ Ver satélite</button>
+      <button type="button" class="fb" id="mLug">🏪 Ver lugares</button>
+      <button type="button" class="fb" id="mPoner">➕ Agregar lugar</button>
       <button type="button" class="fb" id="mGps">📍 Mi ubicación</button>
       <label><input type="checkbox" id="mCoord"> Poner el punto en las coordenadas del informe</label>
       <button type="button" class="add" id="mCroquis">Guardar como croquis</button>
@@ -1460,9 +1463,16 @@ ${pieEmpresa().replace('class="pie"', `class="pie" style="--g:${g}"`)}`; };
 }
 // alto que ocupa un pedazo del informe en la hoja carta
 let cajaAlto = null;
-function altoDe(html){
+function fijarColumnas(caja){      // los mismos anchos que en el Word
+  caja.querySelectorAll('table[data-cols]').forEach(t => {
+    t.style.tableLayout = 'fixed'; if(t.querySelector('colgroup')) return;
+    const c = t.dataset.cols.split(',').map(Number), s = c.reduce((a, b) => a + b, 0);
+    t.insertAdjacentHTML('afterbegin', '<colgroup>' + c.map(p => `<col style="width:${p / s * 100}%">`).join('') + '</colgroup>');
+  });
+}
+function altoDe(html, fijo){
   if(!cajaAlto){ cajaAlto = document.createElement('div'); cajaAlto.className = 'rep no-print'; cajaAlto.setAttribute('aria-hidden', 'true'); cajaAlto.style.cssText = `position:absolute;left:-12000px;top:0;display:flow-root;visibility:hidden;line-height:1.18;width:${HOJA.w - 2 * HOJA.mx}px`; document.body.appendChild(cajaAlto); }
-  cajaAlto.innerHTML = html; const h = cajaAlto.getBoundingClientRect().height; cajaAlto.innerHTML = ''; return h;
+  cajaAlto.innerHTML = html; if(fijo) fijarColumnas(cajaAlto); const h = cajaAlto.getBoundingClientRect().height; cajaAlto.innerHTML = ''; return h;
 }
 const RUMBOS = [['NORTE', 'N'], ['SUR', 'S'], ['ESTE', 'E'], ['OESTE', 'O'], ['NORESTE', 'NE'], ['NOROESTE', 'NO'], ['SURESTE', 'SE'], ['SUROESTE', 'SO']];
 function rumbosUsados(d){   // con rumbos diagonales salen solo los llenos; si no, los cuatro de siempre
@@ -1622,8 +1632,7 @@ ${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 15')
 <tr class="verde"><td colspan="5" class="n">Valor total del inmueble y mejoras construidas</td><td class="n">${L(c.total)}</td></tr>
 <tr class="letras"><td colspan="6">${letrasMoneda(c.total)}</td></tr>
 <tr class="decl"><td colspan="6">"${esc(config.declaracion || DECLARACION)}"</td></tr>
-<tr><td colspan="6" class="firma">${firmaHTML(d, 75, 420)}</td></tr>
-</table>`;
+</table>${FONDO}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>`;
 }
 function paginaComentarios(d){
   const com = lineas(d.comentarios), cons = lineas(d.consideraciones);
@@ -1633,8 +1642,7 @@ ${bar('COMENTARIOS', 1)}
 ${lista(com, 'escribir los comentarios en la sección 16')}
 ${bar('CONSIDERACIONES DEL VALUADOR', 1)}
 ${lista(cons, 'escribir las consideraciones en la sección 17')}
-<tr><td class="firma">${firmaHTML(d)}</td></tr>
-</table>`;
+</table>${FONDO}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>`;
 }
 /* páginas de fotos */
 // Acomoda de 1 a 8 fotos en el alto disponible: prueba 1, 2 o 3 columnas, deja la que las muestra más grandes y reparte el espacio que sobra
@@ -1678,7 +1686,7 @@ function paginasFotos(titulo, lst, porPag, pie, firma, ancho){
   for(let i = 0; i < lst.length; i += porPag){
     const cierre = firma && i + porPag >= lst.length;     // la última hoja deja espacio para la firma
     const t = filasFotos(lst.slice(i, i + porPag), cierre ? 700 : 905, pie, ancho);
-    html += `${SALTO}<table class="tfotos" data-cols="${t.cols}">${bar(titulo, t.n)}${t.filas}</table>${cierre ? `<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
+    html += `${SALTO}<table class="tfotos" data-cols="${t.cols}">${bar(titulo, t.n)}${t.filas}</table>${cierre ? `${FONDO}<table class="cierre" data-cols="100"><tr><td>${firma}</td></tr></table>` : ''}`;
   }
   return html;
 }
@@ -1705,12 +1713,22 @@ function anexoFotos(cierra){
   const firma = cierra && firmado ? firmaHTML(leer()) : '';
   return partes.map((p, i) => paginasFotos(p[0], p[1], p[2], p[3], i === partes.length - 1 ? firma : '', p[4])).join('');
 }
-function informe(){
+const FONDO = '<!--fondo-->';      // aquí va el espacio que empuja la firma hasta el final de la hoja
+function firmasAlFondo(html, word){
+  return html.split(SALTO).map(p => {
+    const k = p.indexOf(FONDO); if(k < 0) return p;
+    const antes = p.slice(0, k), firma = p.slice(k + FONDO.length), usa = altoDe(antes + firma, true);
+    const n = Math.floor(HOJA.h - 2 * HOJA.my - usa - (word ? 24 + usa * 0.06 : 10));      // Word deja más espacio entre renglones: se le reserva
+    return antes + (n > 6 ? `<table class="av" data-cols="100"><tr data-h="${n}" style="height:${n}px"><td></td></tr></table>` : '') + firma;
+  }).join(SALTO);
+}
+const informe = word => firmasAlFondo(armarInforme(), word === true);
+function armarInforme(){
   const d = leer(), c = calcular(d);
   if(tipoInf === 'avance') return informeAvance(d);
   const cuadro = cuadroAmbientes(), anexo = anexoFotos(!cuadro);
   return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d) + anexo
-    + (cuadro ? `${SALTO}${cuadro}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>` : '');
+    + (cuadro ? `${SALTO}${cuadro}${FONDO}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>` : '');
 }
 
 /* ---------- actualización ---------- */
@@ -2514,16 +2532,16 @@ ${filas}
 <table class="av avb" data-cols="36,26,38"><tr><td><b>• ESTIMACIÓN ANTERIOR LPS:</b></td><td class="n"><b>${LS(c.anterior)}</b></td><td class="nada"></td></tr>
 <tr><td><b>• ESTIMACIÓN ACTUAL LPS:</b></td><td class="n"><b>${LS(c.actual)}</b></td><td class="nada"></td></tr>
 <tr><td><b>• DIFERENCIA LPS:</b></td><td class="n"><b>${LS(c.dif)}</b></td><td class="nada"></td></tr></table>
-<table class="av" data-cols="45,55"><tr><td></td><td class="firma">${firmaHTML(d, 64, 330)}</td></tr></table>`;
+${FONDO}<table class="av" data-cols="45,55"><tr><td></td><td class="firma">${firmaHTML(d, 64, 330)}</td></tr></table>`;
   const lst = fotos.filter(f => secFoto(f) === 'des:' + (i + 1));
   html += SALTO + encabezadoAvance(d, 'V. COMENTARIOS')
     + `<table class="av" data-cols="100"><tr><td class="txt esp">${parr([des.comentarios, espera].filter(Boolean).join('\n'), 'comentarios')}</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VI. DOCUMENTACIÓN ANEXA</td></tr><tr><td class="txt esp">Fotografías actualizadas de la obra a la fecha de la inspección.</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VII. DECLARACIÓN JURADA</td></tr><tr><td class="txt esp">${esc(config.declaracion || DECLARACION)}</td></tr>
-<tr><td class="firma"><br>${firmaHTML(d)}</td></tr></table>`;
+</table>${FONDO}<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>`;
   for(let k = 0; k < lst.length; k += 8){
     const cierre = k + 8 >= lst.length, t = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '', 640, 24);
-    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${t.cols}">${t.filas}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
+    html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${t.cols}">${t.filas}</table>` + (cierre ? `${FONDO}<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
   }
   // mismos anchos y espacios en pantalla y PDF que en Word
   return html.replace(/data-cols="([\d.,]+)">/g, (m, a) => m + '<colgroup>' + a.split(',').map(p => `<col style="width:${p}%">`).join('') + '</colgroup>')
@@ -2779,13 +2797,168 @@ function leerPar(t){
 const PIN = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C15 39 28 23 28 14A13 13 0 1 0 2 14C2 23 15 39 15 39Z" fill="#e0301e" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>';
 const mMsg = t => { $('#mMsg').textContent = t || ''; };
 function mPin(p){
-  if(!M.pin) M.pin = window.L.marker(p, {draggable: true, icon: window.L.divIcon({className: 'pinM', html: PIN, iconSize: [30, 40], iconAnchor: [15, 39]})}).addTo(M.mapa);
+  if(!M.pin) M.pin = window.L.marker(p, {draggable: true, icon: window.L.divIcon({className: 'pinM', html: PIN, iconSize: [30, 40], iconAnchor: [15, 39]})}).addTo(M.mapa).on('dragend', () => pintarLugares());
   else M.pin.setLatLng(p);
 }
 function mCapa(tipo){
   M.tipo = tipo; if(M.capa) M.capa.remove();
   M.capa = window.L.tileLayer(CAPAS[tipo].url, {maxNativeZoom: CAPAS[tipo].max, maxZoom: 20, crossOrigin: 'anonymous', attribution: CAPAS[tipo].credito}).addTo(M.mapa);
   $('#mTipo').textContent = tipo === 'calles' ? '🛰️ Ver satélite' : '🗺️ Ver calles';
+  verLugares(tipo === 'satelite');      // el mapa de calles ya trae sus nombres
+}
+/* Lugares de Overture Maps: se lee solo el pedacito del archivo mundial (PMTiles) que cubre lo que se ve */
+const OV = {url: '', cab: null, raiz: null, hojas: new Map(), teselas: new Map()};
+async function ovRango(off, len){ const r = await fetch(OV.url, {headers: {Range: `bytes=${off}-${off + len - 1}`}}); if(r.status !== 206) throw new Error('HTTP ' + r.status); return new Uint8Array(await r.arrayBuffer()); }
+async function inflar(u8, tipo){ return tipo === 2 ? new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : u8; }
+function lectorV(b, i = 0, fin = b.length){ const L = {i, fin, v(){ let r = 0, m = 1, x; do { x = b[L.i++]; r += (x & 127) * m; m *= 128; } while(x & 128); return r; } }; return L; }
+function ovDirectorio(b){
+  const L = lectorV(b), n = L.v(), d = Array.from({length: n}, () => ({})); let id = 0;
+  d.forEach(e => { id += L.v(); e.id = id; }); d.forEach(e => { e.run = L.v(); }); d.forEach(e => { e.len = L.v(); });
+  d.forEach((e, i) => { const v = L.v(); e.off = v ? v - 1 : d[i - 1].off + d[i - 1].len; }); return d;
+}
+function ovId(z, x, y){      // número de la tesela en la curva de Hilbert
+  let id = (Math.pow(4, z) - 1) / 3, s = Math.pow(2, z) / 2;
+  for(; s >= 1; s /= 2){ const rx = (x & s) ? 1 : 0, ry = (y & s) ? 1 : 0; id += s * s * ((3 * rx) ^ ry); if(!ry){ if(rx){ x = s - 1 - (x & (s - 1)); y = s - 1 - (y & (s - 1)); } else { x &= s - 1; y &= s - 1; } [x, y] = [y, x]; } else { x &= s - 1; y &= s - 1; } }
+  return id;
+}
+async function ovAbrir(){
+  if(OV.raiz) return;
+  const cat = await (await fetch('https://stac.overturemaps.org/catalog.json')).json(); OV.url = `https://tiles.overturemaps.org/${cat.latest}/places.pmtiles`;
+  const b = await ovRango(0, 16384), v = new DataView(b.buffer), n = o => Number(v.getBigUint64(o, true));
+  OV.cab = {hojas: n(40), datos: n(56), ci: b[97], ct: b[98], min: b[100], max: b[101]};
+  OV.raiz = ovDirectorio(await inflar(b.slice(n(8), n(8) + n(16)), b[97]));
+}
+async function ovTesela(z, x, y){
+  const k = z + '/' + x + '/' + y; if(OV.teselas.has(k)) return OV.teselas.get(k);
+  const id = ovId(z, x, y); let d = OV.raiz, l = [];
+  for(let p = 0; p < 4; p++){
+    let e = null; for(const q of d){ if(q.id <= id) e = q; else break; }
+    if(!e) break;
+    if(e.run){ if(id < e.id + e.run) l = mvtPuntos(await inflar(await ovRango(OV.cab.datos + e.off, e.len), OV.cab.ct), z, x, y); break; }
+    if(!OV.hojas.has(e.off)) OV.hojas.set(e.off, ovDirectorio(await inflar(await ovRango(OV.cab.hojas + e.off, e.len), OV.cab.ci)));
+    d = OV.hojas.get(e.off);
+  }
+  OV.teselas.set(k, l); return l;
+}
+function mvtPuntos(b, z, tx, ty){      // tesela vectorial -> [{lat, lon, p: propiedades}]
+  const td = new TextDecoder(), out = [], campos = (i, fin, fn) => { const L = lectorV(b, i, fin); while(L.i < fin){ const t = L.v(), c = Math.floor(t / 8), w = t & 7; if(w === 2){ const n = L.v(); fn(c, L.i, L.i + n); L.i += n; } else if(w === 0) fn(c, L.v()); else { fn(c, w === 5 ? L.i : L.i, null); L.i += w === 5 ? 4 : 8; } } };
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  campos(0, b.length, (c, a, f) => { if(c !== 3) return;
+    const cl = [], va = [], fe = []; let ext = 4096;
+    campos(a, f, (c, a, f) => { if(c === 2) fe.push([a, f]); else if(c === 3) cl.push(td.decode(b.subarray(a, f))); else if(c === 5) ext = a;
+      else if(c === 4) campos(a, f, (c, a, f) => { va.push(c === 1 ? td.decode(b.subarray(a, f)) : c === 2 ? dv.getFloat32(a, true) : c === 3 ? dv.getFloat64(a, true) : a); }); });
+    for(const [a, f] of fe){ const p = {}; let tipo = 0, g = null;
+      campos(a, f, (c, a, f) => { if(c === 3) tipo = a; else if(c === 4) g = [a, f]; else if(c === 2){ const L = lectorV(b, a, f); while(L.i < f){ const k = L.v(); p[cl[k]] = va[L.v()]; } } });
+      if(tipo !== 1 || !g) continue; const L = lectorV(b, g[0], g[1]); L.v(); const zz = v => v % 2 ? -(v + 1) / 2 : v / 2, X = zz(L.v()) / ext, Y = zz(L.v()) / ext, n = Math.pow(2, z);
+      if(X < 0 || Y < 0 || X >= 1 || Y >= 1) continue;
+      out.push({lon: (tx + X) / n * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + Y) / n))) * 180 / Math.PI, p}); } });
+  return out;
+}
+/* qué se muestra y cómo: [ícono, color, importancia como referencia] */
+const GRUPOS = [
+  [/hospital/, '➕', '#d93025', 3.2], [/pharmac|farmacia|drugstore/, '💊', '#d93025', 2.5], [/clinic|doctor|medic|health|dent/, '➕', '#d93025', 2.2],
+  [/school|universit|college|kindergarten|education|library/, '🎓', '#5f6368', 3], [/worship|church|cathedral|religio|temple/, '⛪', '#5f6368', 3],
+  [/fuel|gas_station|petrol/, '⛽', '#1a73e8', 3], [/bank|atm|credit_union|financ/, '🏦', '#1a73e8', 2.8], [/hotel|motel|lodging|hostel|guest_house|accommodation/, '🏨', '#e52592', 2.8],
+  [/supermarket|grocery|marketplace|mall|shopping_center|department_store|convenience/, '🛒', '#1a73e8', 2.8], [/(^|[ _])(park|stadium|sports?|pitch|plaza|playground)($|[ _])/, '🌳', '#188038', 2.8],
+  [/government|townhall|town_hall|city_hall|police|fire_station|fire_department|courthouse|post_office|bus_station|museum|monument|memorial|cemeter|grave_yard|cultural_and_historic|community_and_government/, '🏛️', '#5f6368', 3],
+  [/restaurant|food|cafe|coffee|bakery|bar$|pub|ice_cream|eat/, '🍴', '#e8710a', 1.8], [/shop|store|retail|hardware|market/, '🛍️', '#1a73e8', 1.6], [/./, '📍', '#5f6368', 1]];
+const grupoDe = t => GRUPOS.find(g => g[0].test(t)) || GRUPOS[GRUPOS.length - 1];
+const LG = {zona: new Map(), osm: new Map(), osmYa: new Set(), osmPide: null, todos: [], quitados: new Set(), propios: [], ver: false, poner: false, vez: 0, cajas: [], cv: null, credito: ''};
+const pNom = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+async function osmLugares(z, x0, y0, x1, y1){      // una sola consulta para todo lo que se ve
+  const n = Math.pow(2, z), la = v => Math.atan(Math.sinh(Math.PI * (1 - 2 * v / n))) * 180 / Math.PI, lo = v => v / n * 360 - 180;
+  const caja = [la(y1 + 1), lo(x0), la(y0), lo(x1 + 1)].map(v => v.toFixed(5)).join(',');
+  const q = `[out:json][timeout:15];nwr(${caja})[name][~"^(amenity|shop|office|tourism|leisure|healthcare|historic)$"~"."];out center tags 600;`;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try {
+    const r = await fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: q}), signal: c.signal}); if(!r.ok) throw new Error('HTTP ' + r.status);
+    return (await r.json()).elements.map(e => ({lat: e.lat || (e.center || {}).lat, lon: e.lon || (e.center || {}).lon, n: e.tags.name, t: ['amenity', 'healthcare', 'tourism', 'leisure', 'historic', 'office', 'shop'].map(k => e.tags[k] ? (k === 'shop' ? 'shop ' : '') + e.tags[k] : '').join(' '), c: 0.9})).filter(e => e.lat);
+  } finally { clearTimeout(t); }
+}
+async function ovLugares(z, x, y){
+  if(typeof DecompressionStream === 'undefined') return [];
+  await ovAbrir();
+  return (await ovTesela(z, x, y)).map(e => { let h = []; try { h = JSON.parse(e.p.taxonomy).hierarchy || []; } catch(er){} return {lat: e.lat, lon: e.lon, n: e.p['@name'], t: h.join(' ') + ' ' + (e.p.basic_category || ''), c: +e.p.confidence || 0}; }).filter(e => e.n && e.c >= 0.5);
+}
+function unirLugares(l){      // el mismo lugar suele venir en las dos fuentes
+  const out = [];
+  for(const e of l){ const k = pNom(e.n); if(!k || out.some(o => (o.k === k || (k.length > 6 && o.k.length > 6 && (o.k.includes(k) || k.includes(o.k)))) && Math.abs(o.lat - e.lat) < 0.0015 && Math.abs(o.lon - e.lon) < 0.0015)) continue;
+    const g = grupoDe(e.t.toLowerCase()); out.push({...e, k, ico: g[1], col: g[2], pun: g[3] + e.c}); }
+  return out;
+}
+async function traerLugares(){
+  const vez = ++LG.vez, m = M.mapa; if(!m || !LG.ver) return pintarLugares();
+  pintarLugares();
+  if(m.getZoom() < 15){ mMsg('Acerque el mapa para ver los negocios y lugares.'); return; }
+  const z = 14, a = m.project(m.containerPointToLatLng([0, 0]), z).divideBy(256).floor(), b = m.project(m.containerPointToLatLng(m.getSize()), z).divideBy(256).floor(), ov = [], os = [];
+  for(let x = a.x; x <= b.x; x++) for(let y = a.y; y <= b.y; y++){ const k = x + '/' + y; if(!LG.zona.has(k)) ov.push([x, y, k]); if(!LG.osmYa.has(k)) os.push([x, y, k]); }
+  if(!ov.length && !os.length) return;
+  mMsg('Buscando negocios y lugares…'); let bien = 0;
+  const llego = () => { bien++; LG.todos = unirLugares([...LG.osm.values(), ...[...LG.zona.values()].flat()]); if(LG.ver) pintarLugares(); }, falla = e => console.warn('lugares', e);
+  const pideOsm = async () => {
+    if(!os.length || LG.osmPide) return;
+    const xs = os.map(o => o[0]), ys = os.map(o => o[1]);
+    LG.osmPide = osmLugares(z, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    try { (await LG.osmPide).forEach(e => LG.osm.set(pNom(e.n) + e.lat, e)); os.forEach(o => LG.osmYa.add(o[2])); llego(); } finally { LG.osmPide = null; }
+  };
+  await Promise.all([pideOsm().catch(falla), ...ov.slice(0, 6).map(async ([x, y, k]) => { try { LG.zona.set(k, await ovLugares(z, x, y)); llego(); } catch(e){ falla(e); } })]);
+  if(vez === LG.vez) mMsg(bien || LG.todos.length ? 'Toque el mapa para poner el punto del inmueble. Toque el nombre de un lugar para quitarlo.' : 'No se pudieron traer los lugares. Puede escribirlos con «Agregar lugar».');
+}
+function partirNombre(g, t, w){      // en uno o dos renglones
+  t = t.trim(); if(g.measureText(t).width <= w) return [t];
+  const p = t.split(/\s+/); let a = p.shift(); while(p.length && g.measureText(a + ' ' + p[0]).width <= w) a += ' ' + p.shift();
+  let b = p.join(' '); if(!b) return [a]; while(b.length > 3 && g.measureText(b + '…').width > w && g.measureText(b).width > w) b = b.slice(0, -1); return [a, b === p.join(' ') ? b : b.trim() + '…'];
+}
+const letraLugar = () => { const t = M.mapa.getSize(); return Math.max(10, 9 * Math.max(t.x, t.y) / 700); };
+function acomodarLugares(g){      // los más útiles como referencia primero, sin encimar unos con otros ni con el punto del inmueble
+  const m = M.mapa, tam = m.getSize(), fs = letraLugar(), r = fs * 0.85, W = fs * 11, cajas = [], out = [];
+  if(M.pin){ const p = m.latLngToContainerPoint(M.pin.getLatLng()), u = Math.max(tam.x, tam.y) / 700; cajas.push([p.x - 16 * u, p.y - 41 * u, p.x + 16 * u, p.y + 3 * u]); }
+  const u = Math.max(tam.x, tam.y) / 700; cajas.push([0, tam.y - 36 * u, tam.x * 0.3, tam.y], [tam.x - 50 * u, 0, tam.x, 50 * u], [tam.x * 0.45, tam.y - 14 * u, tam.x, tam.y]);      // escala, norte y crédito
+  const c = m.getCenter(), ref = M.pin ? M.pin.getLatLng() : c, todos = LG.propios.concat(m.getZoom() >= 15 ? LG.todos : []), porTipo = {};
+  g.font = `bold ${fs}px Arial`;
+  const l = todos.filter(e => !LG.quitados.has(e.k + '|' + e.lat)).map(e => ({e, p: m.latLngToContainerPoint([e.lat, e.lon])})).filter(o => o.p.x > r && o.p.y > r && o.p.x < tam.x - r && o.p.y < tam.y - r)
+    .map(o => ({...o, s: o.e.pun - ref.distanceTo([o.e.lat, o.e.lon]) / 250 * 0.25})).sort((a, b) => b.s - a.s);
+  for(const {e, p} of l){
+    if(out.length >= 30) break;
+    if(!e.propio && (porTipo[e.ico] || 0) >= 5) continue;      // variedad: no más de 5 del mismo tipo
+    const t = partirNombre(g, e.n, W), w = Math.max(...t.map(x => g.measureText(x).width)), h = t.length * fs * 1.12;
+    for(const der of [1, 0]){
+      const x0 = der ? p.x - r : p.x - r - 4 - w, x1 = der ? p.x + r + 4 + w : p.x + r, y0 = p.y - Math.max(r, h / 2), y1 = p.y + Math.max(r, h / 2);
+      if(x0 < 2 || x1 > tam.x - 2 || cajas.some(q => x0 < q[2] + 4 && x1 > q[0] - 4 && y0 < q[3] + 3 && y1 > q[1] - 3)) continue;
+      cajas.push([x0, y0, x1, y1]); porTipo[e.ico] = (porTipo[e.ico] || 0) + 1; out.push({e, x: p.x, y: p.y, t, der, fs, r, caja: [x0, y0, x1, y1]}); break;
+    }
+  }
+  return out;
+}
+function dibujarLugares(g, l, s){
+  g.save(); g.lineJoin = 'round'; g.textBaseline = 'middle';
+  for(const o of l){
+    const x = o.x * s, y = o.y * s, r = o.r * s, f = o.fs * s;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = f * 0.17; g.strokeStyle = o.e.col; g.stroke();
+    g.font = `${f * 0.95}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",Arial`; g.textAlign = 'center'; g.fillStyle = o.e.col; g.fillText(o.e.ico, x, y + f * 0.06);
+    g.font = `bold ${f}px Arial`; g.textAlign = o.der ? 'left' : 'right'; g.lineWidth = f * 0.3; g.strokeStyle = 'rgba(0,0,0,.8)';
+    o.t.forEach((t, i) => { const tx = x + (o.der ? 1 : -1) * (r + 4 * s), ty = y + (i - (o.t.length - 1) / 2) * f * 1.12; g.strokeText(t, tx, ty); g.fillStyle = '#fff'; g.fillText(t, tx, ty); });
+  }
+  g.restore();
+}
+function pintarLugares(){
+  const m = M.mapa; if(!m) return;
+  if(!LG.cv){ LG.cv = document.createElement('canvas'); LG.cv.style.cssText = 'position:absolute;left:0;top:0;z-index:450;pointer-events:none'; m.getContainer().appendChild(LG.cv); }
+  const t = m.getSize(), k = Math.min(3, window.devicePixelRatio || 1), cv = LG.cv; cv.width = Math.round(t.x * k); cv.height = Math.round(t.y * k); cv.style.width = t.x + 'px'; cv.style.height = t.y + 'px';
+  const g = cv.getContext('2d'); LG.cajas = LG.ver || LG.propios.length ? acomodarLugares(g) : [];
+  if(!LG.ver) LG.cajas = LG.cajas.filter(o => o.e.propio);
+  dibujarLugares(g, LG.cajas, k);
+}
+function verLugares(si){ LG.ver = si; $('#mLug').textContent = si ? '🏪 Ocultar lugares' : '🏪 Ver lugares'; traerLugares().catch(e => console.warn('lugares', e)); }
+function tocarMapa(e){
+  if(LG.poner){
+    LG.poner = false; $('#mPoner').classList.remove('on'); mMsg('');
+    const n = (prompt('Nombre del lugar o negocio de referencia:') || '').trim().slice(0, 60); if(!n) return;
+    LG.propios.push({lat: e.latlng.lat, lon: e.latlng.lng, n, ico: '📍', col: '#d93025', pun: 99, propio: true}); pintarLugares(); mMsg('Lugar agregado. Tóquelo si quiere quitarlo.'); return;
+  }
+  const p = e.containerPoint, o = LG.cajas.find(o => p.x >= o.caja[0] && p.x <= o.caja[2] && p.y >= o.caja[1] && p.y <= o.caja[3]);
+  if(o){ if(o.e.propio) LG.propios = LG.propios.filter(x => x !== o.e); else LG.quitados.add(o.e.k + '|' + o.e.lat); pintarLugares(); mMsg(`Se quitó «${o.e.n}».`); return; }
+  mPin(e.latlng); pintarLugares();
 }
 async function abrirMapa(sec){
   if(!enLinea()){ alert('El mapa necesita internet.'); return; }
@@ -2796,16 +2969,18 @@ async function abrirMapa(sec){
     M.mapa = window.L.map('mMapa', {maxZoom: 20}).setView([14.0309, -86.5672], 15);   // Danlí
     window.L.control.scale({imperial: false}).addTo(M.mapa);
     M.mapa.attributionControl.setPrefix(false);
-    M.mapa.on('click', e => mPin(e.latlng));
+    M.mapa.on('click', tocarMapa);
+    M.mapa.on('movestart zoomstart', () => { if(LG.cv) LG.cv.style.visibility = 'hidden'; });
+    M.mapa.on('moveend zoomend resize', () => { pintarLugares(); LG.cv.style.visibility = ''; clearTimeout(LG.tmr); LG.tmr = setTimeout(() => traerLugares().catch(e => console.warn('lugares', e)), 500); });
     M.mapa.on('dragstart', () => { M.seguir = false; });
     new ResizeObserver(() => { if(!$('#panelMapa').hidden) M.mapa.invalidateSize(); }).observe($('#mMapa'));
   }
-  M.mapa.invalidateSize();
+  M.mapa.invalidateSize(); LG.propios = []; LG.quitados.clear(); LG.poner = false; $('#mPoner').classList.remove('on');
   mCapa(sec === 'aereas' ? 'satelite' : 'calles');
   const d = leer(), p = parValido(leerCoord(d.lat), leerCoord(d.lon), /E\s*$/i.test(d.lon || ''));
   if(M.pin){ M.pin.remove(); M.pin = null; }
   if(p){ mPin(p); M.mapa.setView(p, 17); }
-  $('#mCoord').checked = !d.lat && !d.lon;
+  $('#mCoord').checked = !d.lat && !d.lon; pintarLugares();
   mMsg('Toque el mapa para poner el punto del inmueble. Se guarda lo que se ve en el recuadro.');
 }
 function mPararGps(){
@@ -2815,6 +2990,8 @@ function mPararGps(){
 }
 function cerrarMapa(){ mPararGps(); $('#panelMapa').hidden = true; }
 $('#mCerrar').addEventListener('click', cerrarMapa);
+$('#mLug').addEventListener('click', () => { if(M.mapa) verLugares(!LG.ver); });
+$('#mPoner').addEventListener('click', () => { if(!M.mapa) return; LG.poner = !LG.poner; $('#mPoner').classList.toggle('on', LG.poner); mMsg(LG.poner ? 'Toque en el mapa dónde está el lugar y escriba su nombre.' : ''); });
 $('#mTipo').addEventListener('click', () => { if(M.mapa) mCapa(M.tipo === 'calles' ? 'satelite' : 'calles'); });
 $('#mGps').addEventListener('click', () => {
   if(!M.mapa) return;
@@ -2878,6 +3055,9 @@ async function capturarMapa(){
   }
   await Promise.all(tareas);
   if(faltan) throw new Error('No se pudo bajar todo el mapa. Revise la conexión e intente de nuevo.');
+  const lugs = LG.ver || LG.propios.length ? acomodarLugares(g).filter(o => LG.ver || o.e.propio) : [];
+  dibujarLugares(g, lugs, sal);
+  const credito = capa.credito + (lugs.some(o => !o.e.propio) ? ' · Lugares: Overture Maps, © OpenStreetMap' : '');
   const u = Math.max(cv.width, cv.height) / 700;     // tamaño de textos según la imagen
   if(M.pin){
     const p = mapa.latLngToContainerPoint(M.pin.getLatLng()), img = await abrirImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PIN));
@@ -2896,9 +3076,9 @@ async function capturarMapa(){
   g.fillStyle = '#000'; g.beginPath(); g.moveTo(nx, ny - 3 * u); g.lineTo(nx + 7 * u, ny + 14 * u); g.lineTo(nx, ny + 10 * u); g.lineTo(nx - 7 * u, ny + 14 * u); g.fill();
   g.textAlign = 'center'; g.fillText('N', nx, ny + 27 * u);
   g.font = `${8 * u}px Arial`; g.textAlign = 'right';
-  const an = g.measureText(capa.credito).width;
+  const an = g.measureText(credito).width;
   g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(cv.width - an - 8 * u, cv.height - 12 * u, an + 8 * u, 12 * u);
-  g.fillStyle = '#222'; g.fillText(capa.credito, cv.width - 4 * u, cv.height - 3.5 * u);
+  g.fillStyle = '#222'; g.fillText(credito, cv.width - 4 * u, cv.height - 3.5 * u);
   return new Promise((res, rej) => cv.toBlob(b => b ? res(new File([b], 'mapa.jpg', {type: 'image/jpeg'})) : rej(new Error('No se pudo crear la imagen')), 'image/jpeg', 0.95));
 }
 async function guardarMapa(sec){
@@ -3166,7 +3346,7 @@ const xe = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/
 async function crearDocx(){
   await prepararMarcas();
   const agua = await hacerMarca();
-  const rep = $('#rep'); rep.innerHTML = informe();
+  const rep = $('#rep'); rep.innerHTML = informe(true);
   const imgs = []; let idDib = 0;
   async function imagen(img){
     const src = img.getAttribute('src') || ''; if(!src) return '';
@@ -3276,6 +3456,7 @@ async function crearDocx(){
     else if(el.tagName === 'TABLE') cuerpo += await tabla(el);
     else cuerpo += await parrafo(el);
   }
+  rep.innerHTML = informe();      // la vista previa vuelve a su medida
 
   const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
     + 'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
@@ -3342,11 +3523,7 @@ async function armarHojas(){
   const caja = document.createElement('div'); caja.className = 'rep hojaPdf'; caja.setAttribute('aria-hidden', 'true');
   caja.style.cssText = `position:absolute;left:-12000px;top:0;width:${HOJA.w - 2 * HOJA.mx}px;line-height:1.18`;
   caja.innerHTML = informe().split(SALTO).map(h => `<div style="display:flow-root">${h}</div>`).join('');
-  caja.querySelectorAll('table[data-cols]').forEach(t => {     // los mismos anchos que en el Word
-    t.style.tableLayout = 'fixed'; if(t.querySelector('colgroup')) return;
-    const c = t.dataset.cols.split(',').map(Number), s = c.reduce((a, b) => a + b, 0);
-    t.insertAdjacentHTML('afterbegin', '<colgroup>' + c.map(p => `<col style="width:${p / s * 100}%">`).join('') + '</colgroup>');
-  });
+  fijarColumnas(caja);
   document.body.appendChild(caja);
   const imgs = new Map(), hojas = [], alto = HOJA.h - 2 * HOJA.my;
   const tomarImg = async (src, w, foto, fino, rec) => {      // foto = sin transparencia, va en JPG
