@@ -72,9 +72,10 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
   .tabs{display:flex}
   body:not([data-vista=prev]) .preview-wrap{display:none}
   body[data-vista=prev] #f{display:none}
-  header{padding:8px 10px;gap:6px}
+  header{padding:8px 10px;gap:6px 4px}
   header h1{font-size:15px;flex-basis:100%;order:-1;display:flex;align-items:center;gap:8px}
-  header button,header .menu summary{padding:7px 10px}
+  header button,header .menu summary{padding:7px 6px;font-size:12.5px}
+  header button .solo-pc{display:none}
   .estado{flex-basis:100%;order:-1;margin:0}
   .layout{padding:10px}
 }
@@ -92,6 +93,7 @@ header details.menu{position:relative;background:none;border:0;box-shadow:none;p
 .rep .portada{text-align:center;font-size:9.5pt;color:#444;margin:6px 0 0}
 .rep .portada img{max-width:100%;height:auto;border:1px solid #ccc}
 .rep h3{font-size:10.5pt;margin:12px 0 4px;color:#c8441a;page-break-after:avoid}
+.fsec .fotos-grid{flex:1 1 100%}
 .fotos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .foto{position:relative;border:1px solid var(--line);border-radius:6px;padding:6px;background:#faf8f6}
 .foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;display:block}
@@ -328,9 +330,10 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <h1><img src="icon-192.png" alt="" class="hico">Avalúos Grupo Orsa <span id="tituloInf"></span></h1>
   <span id="estado" class="estado"></span>
   <button type="button" id="bLista" class="sec">Informes</button>
+  <button type="button" id="bGuardar" title="Guardar ahora y revisar que quedó en la nube">💾 Guardar</button>
   <button type="button" id="bNuevo" class="sec">Nuevo</button>
   <button type="button" id="bPdf">Ver PDF</button>
-  <button type="button" id="bDescargar">⬇ Descargar</button>
+  <button type="button" id="bDescargar">⬇<span class="solo-pc"> Descargar</span></button>
   <details class="menu" id="menu"><summary title="Más opciones">⋯</summary>
     <div class="mlist">
       <span class="muser" id="usuario"></span>
@@ -811,13 +814,13 @@ button.fb{display:inline-flex;align-items:center;gap:4px;border:1px dashed var(-
   <div class="fsec" id="fsecDes" data-sec="des:1" data-txt="Foto de la obra"></div>
 </div></details>
 
-<details open><summary><span class="solo-avaluo">20. Vistas generales del inmueble (todas las fotos)</span><span class="solo-avance">7. Todas las fotos</span> <span id="nFotos"></span></summary><div class="body">
+<details open><summary><span class="solo-avaluo">20. Vistas generales del inmueble (demás fotos)</span><span class="solo-avance">7. Todas las fotos</span> <span id="nFotos"></span></summary><div class="body">
   <div class="fotobar">
     <label class="add">📷 Tomar foto<input type="file" id="fCamara" accept="image/*" capture="environment" hidden></label>
     <label class="add sec2">🖼️ Agregar desde galería<input type="file" id="fGaleria" accept="image/*" multiple hidden></label>
   </div>
   <div id="fotosBox" class="fotos-grid"></div>
-  <p class="hint solo-avaluo">Aquí están todas las fotos del informe; con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada (ahí mismo, con «Encuadre», mueve la parte que se ve) y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
+  <p class="hint solo-avaluo">Aquí están las fotos del informe, menos el croquis, el plano y la calle de acceso, que se manejan en su propia sección. Con la lista «Sección» puede moverlas. Con ⭐ elige la de la portada (ahí mismo, con «Encuadre», mueve la parte que se ve) y con ✏️ marca el terreno; con 💬 le pone un globo de diálogo a cualquier foto. En el informe se acomodan solas según la cantidad, hasta 8 por hoja; cada croquis o plano ocupa una hoja completa. ⏳ pendiente de subir, ☁ en la nube.</p>
 </div></details>
 
 <details class="solo-avaluo"><summary>21. Ambientes con medidas (Opcional)</summary><div class="body">
@@ -983,6 +986,7 @@ const DB = (() => {
     get: (t, k) => tx(t, 'readonly', s => s.get(k)),
     set: (t, k, v) => tx(t, 'readwrite', s => { s.put(v, k); }),
     del: (t, k) => tx(t, 'readwrite', s => { s.delete(k); }),
+    mod: (t, k, fn) => tx(t, 'readwrite', s => { const g = s.get(k); g.onsuccess = () => { const v = fn(g.result); if(v) s.put(v, k); }; }),   // leer y escribir de una vez: nadie guarda en medio
     all: t => tx(t, 'readonly', s => s.getAll())
   };
 })();
@@ -1093,6 +1097,7 @@ function leer(){
   VAL.forEach(k => { d[k] = config[k] || ''; });
   return d;
 }
+let vacio = {};      // el formulario recién abierto: sirve para saber si ya se escribió algo
 function escribir(d){
   form.querySelectorAll('.prov').forEach(p => { delete p.dataset.otro; });
   cliAntes = String(d.cliente || '').trim();
@@ -1103,6 +1108,7 @@ function escribir(d){
     const k = el.dataset.k, val = VAL.includes(k) ? (config[k] || '') : (d[k] != null ? d[k] : (DEFAULTS[k] != null ? DEFAULTS[k] : (config[k] || '')));
     if(el.type === 'checkbox') el.checked = !!val; else el.value = val;
   });
+  if(!Object.keys(d).length) vacio = leer();
 }
 
 /* ---------- ambientes ---------- */
@@ -1384,8 +1390,8 @@ function sellosHTML(d, alto, ancho){
   const h = Math.min(alto, (ancho - l.length * 12) / total);
   return l.map(([i, t]) => `<img src="${i.data}" width="${Math.round(i.w / i.h * rel(i) * h)}" height="${Math.round(rel(i) * h)}" alt="${t}">`).join('&nbsp; ');
 }
-function firmaHTML(d, alto = 105, ancho = 520, conSellos = true){
-  const img = conSellos ? sellosHTML(d, alto, ancho) : '';
+function firmaHTML(d, alto = 105, ancho = 520){
+  const img = sellosHTML(d, alto, ancho);
   const reg = [d.valCnbs ? 'CNBS #' + esc(d.valCnbs) : '', d.valColeg ? 'CICH ' + esc(d.valColeg) : ''].filter(Boolean).join(', ');
   return `${img ? img + '<br>' : '<br><br><br>'}______________________________________<br><b>${val(d, 'valNombre', 'nombre del valuador')}</b>${reg ? `<br><b>Registro ${reg}</b>` : ''}`;
 }
@@ -1612,10 +1618,10 @@ ${filas || `<tr><td colspan="6">${falta('agregar las mejoras en la sección 15')
 <tr class="verde"><td colspan="5" class="n">Valor total del inmueble y mejoras construidas</td><td class="n">${L(c.total)}</td></tr>
 <tr class="letras"><td colspan="6">${letrasMoneda(c.total)}</td></tr>
 <tr class="decl"><td colspan="6">"${esc(config.declaracion || DECLARACION)}"</td></tr>
-<tr><td colspan="6" class="firma">${firmaHTML(d, 0, 0, false)}</td></tr>
+<tr><td colspan="6" class="firma">${firmaHTML(d, 75, 420)}</td></tr>
 </table>`;
 }
-function paginaComentarios(d, ultima){
+function paginaComentarios(d){
   const com = lineas(d.comentarios), cons = lineas(d.consideraciones);
   const lista = (l, t) => l.length ? l.map((x, i) => `<tr><td class="iz">${i + 1}.- ${esc(x)}</td></tr>`).join('') : `<tr><td>${falta(t)}</td></tr>`;
   return `<table data-cols="100">
@@ -1623,21 +1629,21 @@ ${bar('COMENTARIOS', 1)}
 ${lista(com, 'escribir los comentarios en la sección 16')}
 ${bar('CONSIDERACIONES DEL VALUADOR', 1)}
 ${lista(cons, 'escribir las consideraciones en la sección 17')}
-<tr><td class="firma">${firmaHTML(d, 105, 520, ultima)}</td></tr>
+<tr><td class="firma">${firmaHTML(d)}</td></tr>
 </table>`;
 }
 /* páginas de fotos */
 // Acomoda de 1 a 8 fotos en el alto disponible: prueba 1, 2 o 3 columnas, deja la que las muestra más grandes y reparte el espacio que sobra
 // Acomoda las fotos según cuántas son: filas parejas, mismo espacio entre fotos y el bloque centrado en la hoja.
 // Devuelve las filas con las medidas de sus columnas: {cols, n, filas}
-function filasFotos(lst, alto, pie, anchoMax = 640){
-  const HU = 12, r = f => f.ancho && f.alto ? f.ancho / f.alto : 4 / 3;
+function filasFotos(lst, alto, pie, anchoMax = 640, HU = 12){      // HU = espacio entre foto y foto
+  const mg = HU > 12 ? HU / 2 : 4, r = f => f.ancho && f.alto ? f.ancho / f.alto : 4 / 3;
   const g = lst.length > 2 ? [...lst.filter(f => r(f) >= 1), ...lst.filter(f => r(f) < 1)] : lst;     // las acostadas juntas y las paradas juntas
   const altoPie = (fila, h) => Math.max(...fila.map(f => { const p = pie(f); return p ? 16 * Math.ceil(p.length * 6.4 / Math.max(60, r(f) * h)) : 0; }));
   const medir = (filas, W) => {
     const lleno = filas.map(x => (W - HU * (x.length - 1)) / x.reduce((s, f) => s + r(f), 0)), min = Math.min(...lleno);
     const hs = lleno.map(h => h > min * 1.45 ? min : h);        // una fila incompleta no se agranda: queda centrada con el mismo tamaño
-    return {hs, cortas: lleno.filter(h => h > min * 1.45).length, alto: hs.reduce((s, h, i) => s + h + 15 + altoPie(filas[i], h), 0)};
+    return {hs, cortas: lleno.filter(h => h > min * 1.45).length, alto: hs.reduce((s, h, i) => s + h + 7 + 2 * mg + altoPie(filas[i], h), 0)};
   };
   let mejor = null;
   for(let m = 0; m < 1 << (g.length - 1); m++){
@@ -1658,8 +1664,8 @@ function filasFotos(lst, alto, pie, anchoMax = 640){
   const pos = p => cortes.reduce((k, c, i) => Math.abs(c - p) < Math.abs(cortes[k] - p) ? i : k, 0), n = cortes.length - 1;
   const filas = med.map((x, i) => {
     const q = tramos[i].map(pos), vacia = s => s > 0 ? `<td colspan="${s}"></td>` : '';
-    const pt = Math.round(4 + entre / 2 + (i ? 0 : arriba)), pb = Math.round(4 + entre / 2);
-    return `<tr>${vacia(q[0])}${x.map((c, j) => { const p = pie(c.f); return `<td colspan="${q[j + 1] - q[j]}" style="padding:${pt}px 0 ${pb}px"><img src="${c.f.url || urlDe(c.f)}" width="${c.w}" height="${c.h}" alt="">${p ? '<br>' + esc(p) : ''}</td>`; }).join('')}${vacia(n - q[q.length - 1])}</tr>`;
+    const pt = Math.round(mg + entre / 2 + (i ? 0 : arriba)), pb = Math.round(mg + entre / 2);
+    return `<tr>${vacia(q[0])}${x.map((c, j) => { const p = pie(c.f); return `<td colspan="${q[j + 1] - q[j]}" style="padding:${pt}px 0 ${pb}px"><img src="${c.f.url || urlDe(c.f)}" width="${c.w}" height="${c.h}" style="max-width:${Math.ceil(c.w / (cortes[q[j + 1]] - cortes[q[j]]) * 1000) / 10}%" alt="">${p ? '<br>' + esc(p) : ''}</td>`; }).join('')}${vacia(n - q[q.length - 1])}</tr>`;
   }).join('');
   return {n, filas, cols: cortes.slice(1).map((c, i) => ((c - cortes[i]) / T * 100).toFixed(3)).join(',')};
 }
@@ -1693,18 +1699,18 @@ function anexoFotos(cierra){
     ['VISTAS GENERALES DEL INMUEBLE VALUADO', vistas, 8, conNombre]].filter(p => p[1].length);
   const firmado = partes.length > 0 && !/^(CROQUIS|PLANO)/.test(partes[partes.length - 1][0]);     // el croquis o el plano ocupa toda la hoja: si es lo único, se firma en los comentarios
   const firma = cierra && firmado ? firmaHTML(leer()) : '';
-  return {firmado, html: partes.map((p, i) => paginasFotos(p[0], p[1], p[2], p[3], i === partes.length - 1 ? firma : '', p[4])).join('')};
+  return partes.map((p, i) => paginasFotos(p[0], p[1], p[2], p[3], i === partes.length - 1 ? firma : '', p[4])).join('');
 }
 function informe(){
   const d = leer(), c = calcular(d);
   if(tipoInf === 'avance') return informeAvance(d);
   const cuadro = cuadroAmbientes(), anexo = anexoFotos(!cuadro);
-  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d, !anexo.firmado && !cuadro) + anexo.html
+  return portada(d) + SALTO + paginaDatos(d, c) + SALTO + paginaConstruccion(d) + SALTO + paginaValuacion(d, c) + SALTO + paginaComentarios(d) + anexo
     + (cuadro ? `${SALTO}${cuadro}<table class="cierre" data-cols="100"><tr><td>${firmaHTML(d)}</td></tr></table>` : '');
 }
 
 /* ---------- actualización ---------- */
-let tmr;
+let tmr = null;
 // el mismo dato aparece dos veces en el avalúo (portada y hoja de datos): se escribe en cualquiera de los dos lugares
 form.addEventListener('input', e => {
   const k = e.target.dataset.esp; if(k) form.querySelector(`[data-k="${k}"]`).value = e.target.value;
@@ -1738,11 +1744,13 @@ function actualizar(){
   $('#dondeVa').textContent = 'Se guarda en: 📁 ' + (esParticular(rCli) ? 'Particular / ' + (nCli || '(nombre del cliente)') : (nCli || 'Sin cliente'));
   if(tipoInf === 'avance') calcObraPantalla();
   clearTimeout(tmr);
-  tmr = setTimeout(() => {
-    $('#rep').innerHTML = informe();
-    titulo();
-    if(saltarGuardado) saltarGuardado = false; else programarGuardado();
-  }, 150);
+  tmr = setTimeout(trasCambio, 150);
+}
+function trasCambio(){
+  clearTimeout(tmr); tmr = null;
+  if(saltarGuardado) saltarGuardado = false; else programarGuardado();      // primero se guarda; la vista previa va después
+  $('#rep').innerHTML = informe();
+  titulo();
 }
 /* ---------- mejoras (costo de reposición) ---------- */
 function nuevaMejora(){ return {desc: '', unidad: 'm²', cant: '', vu: '', edad: '', ec: '', vut: '', dep: ''}; }
@@ -1920,7 +1928,7 @@ function migrar(obj){
   if(d.calle && d.sTerraceria == null) d.sTerraceria = /tierra|balastr/i.test(d.calle);
   return {d, mej};
 }
-const fuera = el => el.type === 'file' || el.dataset.cfg || el.closest('#rooms') || el.closest('#zonas') || el.closest('#fotosBox') || el.closest('#mejoras');
+const fuera = el => el.type === 'file' || el.dataset.cfg || el.closest('#rooms') || el.closest('#zonas') || el.closest('.foto') || el.closest('#mejoras');
 form.addEventListener('input', e => {
   if(!fuera(e.target)) actualizar();
 });
@@ -1933,8 +1941,8 @@ function titulo(){
 }
 function hayDatos(){
   const d = leer();
-  if(tipoInf === 'avance') return obra.act.some(a => num(a.monto)) || ['cliente', 'solicitante', 'proyecto', 'direccion'].some(k => d[k]);
-  return rooms.length > 0 || mejoras.length > 0 || ['cliente', 'propietario', 'direccion', 'solicitante', 'areaTerreno', 'dirEscritura', 'matricula'].some(k => d[k]);
+  if(fotos.length || Object.keys(d).some(k => !VAL.includes(k) && !igual(d[k], vacio[k]))) return true;
+  return tipoInf === 'avance' ? !igual(copia(obra), copia(nuevaObra({actual: obra.actual}))) : rooms.length > 0 || mejoras.length > 0;
 }
 function paquete(){
   const d = leer(), c = calcular(d);
@@ -1956,34 +1964,68 @@ function programarGuardado(){
 async function guardarYa(){
   clearTimeout(guardTmr); guardTmr = null;
   if(!actualId || !yo) return;
-  const reg = Object.assign((await DB.get('informes', actualId)) || {id: actualId, autor: yo.id}, paquete(), {pendiente: true, local_mod: Date.now()});
-  await DB.set('informes', actualId, reg);
+  await guardarLocal();
   await tope(subirPendientes(), 5000);      // con señal lenta sigue subiendo mientras se trabaja
 }
-let subiendo = null, otraVez = false;
+const sinGuardar = () => { if(tmr) trasCambio(); return !!guardTmr; };      // ¿hay algo escrito que todavía no se guarda?
+async function guardarLocal(){
+  const id = actualId, p = copia(paquete());
+  try {
+    await DB.mod('informes', id, reg => Object.assign(reg || {id, autor: yo.id}, p, {pendiente: true, local_mod: Date.now()}));
+    try { localStorage.removeItem('salida'); } catch(e){}
+    DB.set('varios', 'ultimo', id);         // si la app se cierra o se recarga, vuelve a abrir este mismo informe
+  } catch(e){ estado('⚠ No se pudo guardar en este dispositivo'); throw e; }
+}
+function guardarAlSalir(){      // la app se cierra o pasa a segundo plano: no se espera el segundo de siempre
+  if(!yo) return;
+  if(!sinGuardar()) return;
+  if(actualId) lsSet('salida', {id: actualId, u: yo.id, p: paquete(), t: Date.now()});      // copia inmediata, por si la app se cierra antes de terminar de guardar
+  guardarYa().catch(e => console.warn('guardar', e));
+}
+async function rescatarSalida(){      // lo último que se escribió antes de cerrarse la app
+  const s = lsGet('salida'); if(!s || s.u !== yo.id) return;
+  await DB.mod('informes', s.id, reg => reg && reg.local_mod > s.t ? null : Object.assign(reg || {id: s.id, autor: s.u}, s.p, {pendiente: true, local_mod: s.t}));
+  await DB.set('varios', 'ultimo', s.id); localStorage.removeItem('salida');
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) guardarAlSalir(); });
+window.addEventListener('pagehide', guardarAlSalir);
+let subiendo = null, otraVez = false, textos = null, textosOtra = false;
+// Los datos escritos suben por su propio camino, sin esperar a que terminen las fotos
+function subirTextos(){
+  if(textos){ textosOtra = true; return textos; }
+  textos = (async () => {
+    let falla = null;
+    do {
+      textosOtra = false; falla = null;
+      for(let r of (await DB.all('informes')).filter(r => r.pendiente)){ try {
+        r = await conciliar(r);
+        const marca = r.local_mod;
+        const {data, error} = await sb.from('informes').upsert({id: r.id, datos: r.datos, resumen: r.resumen}).select('id,autor,modificado').single();
+        if(error) throw error;
+        await DB.mod('informes', r.id, act => {
+          if(!act) return null;
+          const igualMod = act.local_mod === marca; if(!igualMod) textosOtra = true;
+          return Object.assign(act, {base: r.datos, modificado: data.modificado, autor: data.autor}, igualMod ? {pendiente: false} : {});
+        });
+        avisar(r.id);
+      } catch(e){ falla = falla || e; if(esDeRed(e)) break; } }      // si uno falla, los demás sí suben
+    } while(textosOtra && !falla);
+    if(falla) throw falla;
+  })().finally(() => { textos = null; });
+  return textos;
+}
 async function subirPendientes(){
   subirZonas();
-  if(subiendo){ otraVez = true; return subiendo; }
+  if(subiendo){ otraVez = true; if(enLinea()) subirTextos().catch(errorRed); return subiendo; }
   subiendo = (async () => {
     try {
       for(let vuelta = 0; vuelta < 4; vuelta++){
         otraVez = false;
         if(!enLinea()){ estado('Sin internet · guardado en este dispositivo'); return; }
-        for(let r of (await DB.all('informes')).filter(r => r.pendiente)){
-          r = await conciliar(r);
-          const marca = r.local_mod;
-          const {data, error} = await sb.from('informes').upsert({id: r.id, datos: r.datos, resumen: r.resumen}).select('id,autor,modificado').single();
-          if(error) throw error;
-          const act = await DB.get('informes', r.id);
-          if(act){
-            const igualMod = act.local_mod === marca;
-            Object.assign(act, {base: r.datos, modificado: data.modificado, autor: data.autor}, igualMod ? {pendiente: false} : {});
-            await DB.set('informes', r.id, act);
-            if(!igualMod) otraVez = true;
-          }
-          avisar(r.id);
-        }
+        let falla = null;
+        try { await subirTextos(); } catch(e){ falla = e; }
         await subirFotosPendientes();
+        if(falla) throw falla;
         if(!otraVez) break;
       }
       const faltan = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar);
@@ -1993,7 +2035,7 @@ async function subirPendientes(){
   try { await subiendo; } finally { subiendo = null; }
 }
 async function subirFotosPendientes(){
-  const pendInf = new Set((await DB.all('informes')).filter(r => r.pendiente).map(r => r.id));
+  const pendInf = new Set((await DB.all('informes')).filter(r => r.pendiente && !r.modificado).map(r => r.id));
   let falla = null;
   const cola = (await DB.all('fotos')).sort((a, b) => (b.informe_id === actualId) - (a.informe_id === actualId) || (a.orden || 0) - (b.orden || 0));
   for(const f of cola){ try {
@@ -2033,6 +2075,32 @@ async function subirFotosPendientes(){
   } catch(e){ falla = falla || e; } }
   if(falla) throw falla;
 }
+/* botón Guardar: guarda, sube y comprueba en la nube antes de decir que quedó */
+async function guardarBoton(){
+  const b = $('#bGuardar'); if(b.disabled || !yo) return;
+  sinGuardar();
+  if(!actualId && hayDatos()) programarGuardado();
+  if(!actualId){ avisoCorto('Todavía no hay nada escrito para guardar.'); return; }
+  const id = actualId, hora = () => new Date().toLocaleTimeString('es-HN', {hour: 'numeric', minute: '2-digit'});
+  b.disabled = true; b.textContent = '💾 Guardando…';
+  try {
+    clearTimeout(guardTmr); guardTmr = null;
+    try { await guardarLocal(); } catch(e){ alert('⚠ No se pudo guardar en este dispositivo. No cierre la app: revise si el teléfono tiene espacio libre e intente otra vez.\n\n' + msgError(e)); return; }
+    const aqui = 'La información quedó guardada en este dispositivo, pero todavía NO en la nube. Subirá sola cuando haya buena señal; no borre la app ni los datos del navegador.';
+    if(navigator.onLine && !senal) await tope(revisarSenal(), 8000);
+    if(!enLinea()){ estado('Sin internet · guardado en este dispositivo ' + hora()); alert('📱 Sin internet.\n\n' + aqui); return; }
+    subirPendientes();
+    const subio = await tope(subirTextos().then(() => true, e => { console.warn('guardar', e); return false; }), 20000, false);
+    const reg = await DB.get('informes', id);
+    const {data, error} = subio ? await tope(sb.from('informes').select('datos').eq('id', id).maybeSingle(), 10000, SIN_RED) : SIN_RED;
+    if(error || !data || !reg || !igual(data.datos, reg.datos)){ estado('⚠ Falta subir a la nube · guardado en este dispositivo'); alert('⚠ No se pudo confirmar en la nube.\n\n' + aqui); return; }
+    const faltan = (await DB.all('fotos')).filter(f => f.informe_id === id && !f.subida && !f.borrar).length;
+    estado('Guardado en la nube ✓ ' + hora() + (faltan ? ` · subiendo ${faltan} foto${faltan > 1 ? 's' : ''}` : ''));
+    avisoCorto('✓ Información guardada en la nube.' + (faltan ? ` Falta${faltan > 1 ? 'n' : ''} ${faltan} foto${faltan > 1 ? 's' : ''} por subir: no cierre la app todavía.` : ' Ya puede cerrar la app.'));
+  } finally { b.disabled = false; b.textContent = '💾 Guardar'; }
+}
+$('#bGuardar').addEventListener('click', () => { guardarBoton().catch(e => { console.error(e); alert('No se pudo guardar: ' + msgError(e)); }); });
+document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's'){ e.preventDefault(); guardarBoton().catch(errorRed); } });
 window.addEventListener('online', () => { if(senal){ estado('Conectado · subiendo…'); subirPendientes(); } else revisarSenal(); });
 window.addEventListener('offline', () => estado('Sin internet · se guarda en este dispositivo'));
 setInterval(() => { if(yo && enLinea()){ subirPendientes(); traerZonas(); } }, 60000);
@@ -2062,11 +2130,12 @@ function comprimir(file, lado = 1600, calidad = 0.72){
 }
 function urlDe(f){ const m = urlsMarc[f.id]; return m && m.clave === claveMarca(f.id) ? m.url : urlFoto(f); }   // con la línea del terreno, si tiene
 function urlFoto(f){ return urlsFotos[f.id] || (urlsFotos[f.id] = URL.createObjectURL(f.blob)); }
-function pintarFotos(lst){
-  fotos = lst.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
-  fotos.forEach(urlDe);
+// El croquis, el plano y la calle se manejan completos en su propia sección y no se repiten abajo, con las demás fotos
+const conCajon = s => tipoInf !== 'avance' && ['croquis', 'plano', 'calle'].includes(s) ? s : '';
+const delCajon = c => fotos.filter(f => conCajon(secFoto(f)) === c);
+function tarjetaFoto(f, i){
   const port = fotoPortada();
-  $('#fotosBox').innerHTML = fotos.length ? fotos.map((f, i) => `
+  return `
     <div class="foto" data-id="${f.id}">
       <img src="${urlDe(f)}" alt="Foto ${i + 1}">
       <span class="fest" title="${f.subida ? 'En la nube' : 'Pendiente de subir'}">${f.subida ? '☁' : '⏳'}</span>
@@ -2075,8 +2144,14 @@ function pintarFotos(lst){
       <div class="facc"><button type="button" class="mini" data-fm="-1" title="Mover antes">◀</button><button type="button" class="mini" data-fm="1" title="Mover después">▶</button><button type="button" class="mini" data-fx>Quitar</button></div>
       <div class="facc"><button type="button" class="mini" data-fe title="Marcar el terreno con línea punteada o con un globo">✏️ ${marcas[f.id] && (marcas[f.id].pts || []).length ? 'Cambiar trazo' : 'Trazar terreno'}</button><button type="button" class="mini" data-fg title="Poner un globo de diálogo">💬 ${marcas[f.id] && marcas[f.id].globo ? 'Cambiar globo' : 'Globo'}</button></div>
       ${tipoInf === 'avance' ? '' : `<div class="facc"><button type="button" class="mini${f === port ? ' esport' : ''}" data-fp>⭐ ${f === port ? 'Es la portada' : 'Poner en portada'}</button></div>${f === port ? `<label class="fenc">Encuadre en la portada<input type="range" min="0" max="100" data-fy value="${recorte(f, 672, 340).p}"></label>` : ''}`}
-    </div>`).join('') : '<p class="hint">Sin fotos todavía.</p>';
-  $('#nFotos').textContent = fotos.length ? `(${fotos.length})` : '';
+    </div>`;
+}
+function pintarFotos(lst){
+  fotos = lst.slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+  fotos.forEach(urlDe);
+  const abajo = delCajon('');
+  $('#fotosBox').innerHTML = abajo.length ? abajo.map(tarjetaFoto).join('') : '<p class="hint">Sin fotos todavía.</p>';
+  $('#nFotos').textContent = abajo.length ? `(${abajo.length})` : '';
   pintarSecciones();
   $('#rep').innerHTML = informe();
   prepararMarcas().then(c => { if(c) pintarFotos(fotos); });
@@ -2094,6 +2169,8 @@ function opcionesSec(sel){
   const lst = secciones(); if(sel && !lst.some(s => s[0] === sel)) sel = '';
   return [['', 'Otras fotos'], ...lst].map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
 }
+const botonesSec = (s, lst, box) => `<label class="fb">📷 ${lst.length ? 'Otra foto' : esc(box.dataset.txt || 'Tomar foto')}<input type="file" accept="image/*" capture="environment" data-sec="${s}" hidden></label>`
+      + `<label class="fb">🖼️ Galería<input type="file" accept="image/*" multiple data-sec="${s}" hidden></label>` + (s === 'croquis' ? `<button type="button" class="fb" data-mapa="${s}">🗺️ Abrir mapa</button>` : '');
 function pintarSecciones(){
   document.querySelectorAll('.fsec').forEach(box => {
     const s = box.dataset.sec, lst = fotos.filter(f => secFoto(f) === s);
@@ -2102,9 +2179,7 @@ function pintarSecciones(){
         + `<label class="fb">🚁 ${lst.length ? 'Agregar otra foto del dron' : 'Subir foto del dron'}<input type="file" accept="image/*" multiple data-sec="aereas" hidden></label>`;
       return;
     }
-    box.innerHTML = lst.map(f => `<span class="th" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><button type="button" data-fe title="Marcar terreno con línea punteada">✏️</button><button type="button" data-fg title="Poner un globo de diálogo">💬</button><button type="button" data-fq title="Quitar foto">×</button></span>`).join('')
-      + `<label class="fb">📷 ${lst.length ? 'Otra foto' : esc(box.dataset.txt || 'Tomar foto')}<input type="file" accept="image/*" capture="environment" data-sec="${s}" hidden></label>`
-      + `<label class="fb">🖼️ Galería<input type="file" accept="image/*" multiple data-sec="${s}" hidden></label>` + (s === 'croquis' ? `<button type="button" class="fb" data-mapa="${s}">🗺️ Abrir mapa</button>` : '');
+    box.innerHTML = conCajon(s) ? (lst.length ? `<div class="fotos-grid">${lst.map(tarjetaFoto).join('')}</div>` : '') + botonesSec(s, lst, box) : lst.map(f => `<span class="th" data-id="${f.id}"><img src="${urlDe(f)}" alt=""><button type="button" data-fe title="Marcar terreno con línea punteada">✏️</button><button type="button" data-fg title="Poner un globo de diálogo">💬</button><button type="button" data-fq title="Quitar foto">×</button></span>`).join('') + botonesSec(s, lst, box);
   });
 }
 async function quitarFoto(id){
@@ -2187,13 +2262,13 @@ async function agregarFotos(files, sec = ''){
 $('#fCamara').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
 $('#fGaleria').addEventListener('change', e => { agregarFotos(e.target.files); e.target.value = ''; });
 let fotoTmr;
-$('#fotosBox').addEventListener('change', e => {
+form.addEventListener('change', e => {
   if(!e.target.hasAttribute('data-fs')) return;
   const id = e.target.closest('.foto').dataset.id;
   if(e.target.value) fotoSec[id] = e.target.value; else delete fotoSec[id];
   pintarFotos(fotos); programarGuardado();
 });
-$('#fotosBox').addEventListener('input', async e => {
+form.addEventListener('input', async e => {
   if(!e.target.hasAttribute('data-fd')) return;
   const f = fotos.find(x => x.id === e.target.closest('.foto').dataset.id); if(!f) return;
   f.descripcion = e.target.value; if(f.subida) f.meta = true;
@@ -2201,13 +2276,14 @@ $('#fotosBox').addEventListener('input', async e => {
   clearTimeout(fotoTmr);
   fotoTmr = setTimeout(() => { $('#rep').innerHTML = informe(); subirPendientes(); }, 800);
 });
-$('#fotosBox').addEventListener('click', async e => {
+form.addEventListener('click', async e => {
   const card = e.target.closest('.foto'); if(!card) return;
   const i = fotos.findIndex(x => x.id === card.dataset.id); if(i < 0) return;
   if(e.target.hasAttribute('data-fx')){
     quitarFoto(fotos[i].id);
   } else if(e.target.dataset.fm){
-    const j = i + Number(e.target.dataset.fm); if(j < 0 || j >= fotos.length) return;
+    const grupo = delCajon(conCajon(secFoto(fotos[i]))), otra = grupo[grupo.indexOf(fotos[i]) + Number(e.target.dataset.fm)]; if(!otra) return;
+    const j = fotos.indexOf(otra);
     [fotos[i], fotos[j]] = [fotos[j], fotos[i]];
     for(let k = 0; k < fotos.length; k++){ if(fotos[k].orden !== k){ fotos[k].orden = k; if(fotos[k].subida) fotos[k].meta = true; await DB.set('fotos', fotos[k].id, fotos[k]); } }
     pintarFotos(fotos); subirPendientes();
@@ -2375,9 +2451,9 @@ ${filas}
     + `<table class="av" data-cols="100"><tr><td class="txt esp">${parr([des.comentarios, espera].filter(Boolean).join('\n'), 'comentarios')}</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VI. DOCUMENTACIÓN ANEXA</td></tr><tr><td class="txt esp">Fotografías actualizadas de la obra a la fecha de la inspección.</td></tr><tr data-h="16"><td></td></tr>
 <tr class="gr"><td>VII. DECLARACIÓN JURADA</td></tr><tr><td class="txt esp">${esc(config.declaracion || DECLARACION)}</td></tr>
-<tr><td class="firma"><br>${firmaHTML(d, 105, 520, !lst.length)}</td></tr></table>`;
+<tr><td class="firma"><br>${firmaHTML(d)}</td></tr></table>`;
   for(let k = 0; k < lst.length; k += 8){
-    const cierre = k + 8 >= lst.length, t = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '');
+    const cierre = k + 8 >= lst.length, t = filasFotos(lst.slice(k, k + 8), cierre ? 590 : 740, f => f.descripcion || '', 640, 24);
     html += SALTO + encabezadoAvance(d, 'ANEXO FOTOGRAFÍAS') + `<table class="tfotos" data-cols="${t.cols}">${t.filas}</table>` + (cierre ? `<table class="av" data-cols="100"><tr><td class="firma">${firmaHTML(d)}</td></tr></table>` : '');
   }
   // mismos anchos y espacios en pantalla y PDF que en Word
@@ -2791,11 +2867,11 @@ function cargar(obj){
   pintarAmbientes(); pintarMejoras(); pintarObra(); pintarSecciones(); actualizar();
 }
 async function abrirInforme(id, copia){      // copia: solo se abre para duplicarlo, no hace falta que esté libre
-  abriendo = true;
-  try { await abrirInforme2(id, copia); } finally { if(!copia) abriendo = false; }
+  abriendo = true; form.inert = true;      // mientras abre no se puede escribir: caería en otro informe
+  try { await abrirInforme2(id, copia); } finally { form.inert = false; if(!copia) abriendo = false; }
 }
 async function abrirInforme2(id, copia){
-  if(guardTmr) await guardarYa();
+  if(sinGuardar()) await guardarYa();
   if(!copia){
     const quien = await tope(tomarInforme(id), 7000, '');
     if(quien){ const e = new Error(textoEnUso(quien)); e.enUso = true; throw e; }
@@ -2820,7 +2896,7 @@ async function abrirInforme2(id, copia){
   await cargarFotos(id);
 }
 async function nuevoInforme(tipo){
-  if(guardTmr) await guardarYa();
+  if(sinGuardar()) await guardarYa();
   actualId = null; autorActual = null; saltarGuardado = true;
   limpiarUrls();
   ponerTipo(tipo); obra = nuevaObra();
@@ -2848,7 +2924,7 @@ async function traerLista(){
   return filas;
 }
 async function abrirLista(){
-  if(guardTmr) await guardarYa();
+  if(sinGuardar()) await guardarYa();
   $('#tablaLista').innerHTML = '<p class="hint">Cargando…</p>';
   $('#panelLista').hidden = false;
   lista = await traerLista();
@@ -3464,7 +3540,7 @@ function conFoco(fn){   // repinta sin sacar a la persona de la casilla donde es
   n.focus({preventScroll: true}); try { if(ini !== null) n.setSelectionRange(ini, ini); } catch(e){}
 }
 const copia = x => JSON.parse(JSON.stringify(x));
-let ultTecla = 0; form.addEventListener('input', () => { ultTecla = Date.now(); }, true);
+let ultTecla = 0; form.addEventListener('input', e => { ultTecla = Date.now(); if(e.isTrusted) saltarGuardado = false; }, true);
 let trayendo = false, tmrTraer = null;
 function traerPronto(ms = 400){ clearTimeout(tmrTraer); tmrTraer = setTimeout(() => traerCambios().catch(e => console.warn('en vivo', e)), ms); }
 async function traerCambios(){
@@ -3488,7 +3564,7 @@ async function traerCambios(){
 }
 async function unirAbierto(id, nube){
   const reg = await DB.get('informes', id); if(!reg || actualId !== id) return;
-  const local = copia(paquete().datos), sinSubir = !!(reg.pendiente || guardTmr);
+  const local = copia(paquete().datos), sinSubir = !!(reg.pendiente || guardTmr || (tmr && !saltarGuardado));
   const nuevo = fusionar(reg.base || (sinSubir ? undefined : local), local, nube.datos);
   if(local.obra && nuevo.obra) nuevo.obra = Object.assign({}, nuevo.obra, {actual: local.obra.actual});   // cada quien ve el desembolso que eligió
   if(!igual(nuevo, local)){
@@ -3497,9 +3573,9 @@ async function unirAbierto(id, nube){
     window.scrollTo(0, y); pintarFotos(fotos);
     if(!sinSubir) estado('Actualizado' + (nube.modificado_por && nube.modificado_por !== yo.id && perfiles[nube.modificado_por] ? ' con cambios de ' + perfiles[nube.modificado_por] : '') + ' ✓');
   }
-  const p = paquete(), r2g = (await DB.get('informes', id)) || reg;
-  Object.assign(r2g, sinSubir ? p : {datos: nube.datos, resumen: p.resumen}, {base: nube.datos, modificado: nube.modificado, autor: nube.autor || r2g.autor, pendiente: sinSubir, local_mod: Date.now()});
-  await DB.set('informes', id, r2g);
+  const p = copia(paquete());
+  await DB.mod('informes', id, r => { r = r || reg; const falta = sinSubir || !!r.pendiente;
+    return Object.assign(r, falta ? p : {datos: nube.datos, resumen: p.resumen}, {base: nube.datos, modificado: nube.modificado, autor: nube.autor || r.autor, pendiente: falta, local_mod: Date.now()}); });
 }
 // antes de subir: si otra persona cambió el informe, se unen los dos en vez de borrar lo suyo
 async function conciliar(r){
@@ -3585,7 +3661,7 @@ async function vigilar(){
   latiendo = true;
   try {
     const quien = await tomarInforme(id); if(!quien || actualId !== id) return;
-    if(guardTmr) await guardarYa(); else subirPendientes();
+    if(sinGuardar()) await guardarYa(); else subirPendientes();
     tomado = null; await nuevoInforme();
     alert(textoEnUso(quien) + '\n\nLo que usted escribió quedó guardado.'); abrirLista().catch(() => {});
   } finally { latiendo = false; ultLatido = ultLatido || Date.now(); }
@@ -3688,7 +3764,7 @@ async function ofrecerBio(){
   if(await DB.get('varios', claveBio()) || !(await hayBio())){ accesoListo(); return; }
   mostrarAcceso('bio');
   $('#oTitulo').textContent = '¿Proteger la app con ' + NOMBRE_BIO + '?';
-  $('#oTexto').textContent = 'Se pedirá cada vez que abra la app en este aparato. De respaldo le queda su contraseña.';
+  $('#oTexto').textContent = 'Se pedirá al abrir la app en este aparato, como máximo una vez cada 3 horas. De respaldo le queda su contraseña.';
   $('#oSi').textContent = 'Activar ' + NOMBRE_BIO;
 }
 $('#oSi').addEventListener('click', async e => {
@@ -3711,7 +3787,7 @@ $('#bBio').addEventListener('click', async () => {
     if(!confirm('¿Quitar ' + NOMBRE_BIO + ' de este aparato? La app quedará abierta para quien use este aparato.')) return;
     await DB.set('varios', claveBio(), {no: true}); pintarBio(); return;
   }
-  try { await activarBio(); pintarBio(); alert('Listo. La próxima vez que abra la app en este aparato entrará con ' + NOMBRE_BIO + '.'); }
+  try { await activarBio(); pintarBio(); alert('Listo. La app pedirá ' + NOMBRE_BIO + ' en este aparato, como máximo una vez cada 3 horas.'); }
   catch(err){ console.warn('bio', err); alert('No se activó. Revise que el aparato tenga configurado ' + NOMBRE_BIO + ' e intente otra vez.'); }
 });
 
@@ -3719,14 +3795,17 @@ function pantallaBloqueo(){
   mostrarAcceso('bloqueo');
   $('#kSaludo').textContent = saludo(yo); $('#kBio').textContent = 'Entrar con ' + NOMBRE_BIO; $('#kClave').value = '';
 }
+/* después de confirmar quién es, el aparato no lo vuelve a pedir durante 3 horas, aunque se cierre la app */
+const HORAS_CONFIRMA = 3, claveConf = () => 'confirmo:' + yo.id;
+function confirmoHacePoco(){ let t = 0; try { t = +localStorage.getItem(claveConf()) || 0; } catch(e){} const d = Date.now() - t; return d >= 0 && d < HORAS_CONFIRMA * 3600000; }
 function accesoListo(){
-  sessionStorage.setItem('entro', yo.id);
+  sessionStorage.setItem('entro', yo.id); try { localStorage.setItem(claveConf(), Date.now()); } catch(e){}
   $('#acceso').hidden = true; $('#kClave').value = '';
   if(resAcceso){ resAcceso(); resAcceso = null; }
 }
 async function pedirAcceso(reciente){      // reciente: acaba de poner su contraseña
   DB.del('varios', 'codigo:' + yo.id);     // resto de la versión con código de 6 dígitos
-  if(!reciente && sessionStorage.getItem('entro') === yo.id) return;      // se recargó la página (por ejemplo, al tomar una foto)
+  if(!reciente && (sessionStorage.getItem('entro') === yo.id || confirmoHacePoco())) return;      // se recargó la página (por ejemplo, al tomar una foto) o confirmó hace menos de 3 horas
   const g = await DB.get('varios', claveBio());
   await new Promise(r => { resAcceso = r; if(!reciente && g && g.id) pantallaBloqueo(); else ofrecerBio(); });
 }
@@ -3749,10 +3828,10 @@ $('#kOlvido').addEventListener('click', async () => {
   avisoAcceso(error ? msgError(error) : 'Le enviamos un correo con un enlace para crear una contraseña nueva.', !error);
 });
 $('#kOtro').addEventListener('click', () => salir());
-let ocultoDesde = 0;               // si la app queda 15 minutos sin usarse en segundo plano, vuelve a pedir la cara o la huella
+let ocultoDesde = 0;               // si la app queda 15 minutos sin usarse en segundo plano, y ya pasaron las 3 horas, vuelve a pedir la cara o la huella
 document.addEventListener('visibilitychange', () => {
   if(document.hidden){ ocultoDesde = Date.now(); return; }
-  if(!ocultoDesde || Date.now() - ocultoDesde < 900000 || !yo || !$('#acceso').hidden) return;
+  if(!ocultoDesde || Date.now() - ocultoDesde < 900000 || !yo || confirmoHacePoco() || !$('#acceso').hidden) return;
   ocultoDesde = 0;
   DB.get('varios', claveBio()).then(g => { if(!g || !g.id) return; sessionStorage.removeItem('entro'); return pedirAcceso(false).then(mostrarSaludo); });
 });
@@ -3872,10 +3951,10 @@ $('#fClave').addEventListener('submit', async e => {
 });
 async function salir(){
   $('#menu').open = false;
-  if(guardTmr) await guardarYa();
+  if(sinGuardar()) await guardarYa();
   const pend = (await DB.all('informes')).some(r => r.pendiente) || (await DB.all('fotos')).some(f => !f.subida || f.meta || f.borrar) || Object.keys(zPend).length > 0;
   if(pend && !confirm('Hay cambios que todavía no se han subido a la nube. Si cierras sesión se suben la próxima vez que entres en este dispositivo.\n\n¿Cerrar sesión de todos modos?')) return;
-  sessionStorage.removeItem('entro');
+  sessionStorage.removeItem('entro'); try { localStorage.removeItem(claveConf()); } catch(e){}
   saliendo = true;
   if(tomado && enLinea()) try { await tope(sb.rpc('soltar_informe', {p_informe: tomado, p_aparato: APARATO}), 4000); } catch(e){}
   try { await tope(sb.auth.signOut({scope: 'local'}), 6000); } catch(e){}
@@ -3908,7 +3987,11 @@ function pintarBase(){
   pintarUsuario(); pintarLogo(); pintarZonas(); $('#rep').innerHTML = informe();      // solo repinta: no cuenta como cambio del informe
 }
 async function entrar(user, reciente){
+  form.inert = true; try { await entrar2(user, reciente); } finally { form.inert = false; }
+}
+async function entrar2(user, reciente){
   $('#acceso').hidden = true;
+  try { if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}      // que el teléfono no borre lo guardado para ganar espacio
   yo = await DB.get('varios', 'yo'); if(yo && yo.id !== user.id) yo = null;
   const conCopia = !!yo;                 // ya entró antes en este aparato: no hace falta esperar a la nube
   perfiles = (await DB.get('varios', 'perfiles')) || {}; config = (await DB.get('varios', 'config')) || {};
@@ -3925,6 +4008,7 @@ async function entrar(user, reciente){
   logo = config.logo || null;
   if(!logo) logo = await logoPorDefecto();
   pintarBase();
+  await rescatarSalida().catch(e => console.warn('salida', e));
   subirPendientes();
   const ultimo = await DB.get('varios', 'ultimo');
   let ok = false, ocupado = '';
@@ -3941,7 +4025,7 @@ async function revisarSenal(){
     const quien = yo, {data} = await sb.auth.getSession();
     if(!data || !data.session || yo !== quien) return;
     const msg = await traerBase(data.session.user);
-    if(msg){ if(guardTmr) await guardarYa(); await noEntra(msg); return; }
+    if(msg){ if(sinGuardar()) await guardarYa(); await noEntra(msg); return; }
     senal = true;
     await traerFirma(); pintarBase();
     estado('Conectado · subiendo…'); subirPendientes(); traerPronto(500);
@@ -3951,12 +4035,13 @@ async function revisarSenal(){
 setInterval(revisarSenal, 8000);
 async function sesionCerrada(){            // la nube ya no acepta la sesión guardada: hay que volver a poner la contraseña
   if(!yo || saliendo) return;
-  if(guardTmr) await guardarYa();
+  if(sinGuardar()) await guardarYa();
   mostrarAcceso('login', 'Su sesión se cerró. Entre otra vez; lo que escribió está guardado en este aparato.');
   $('#lCorreo').value = yo.correo || '';
 }
 
 /* ---------- inicio ---------- */
+form.inert = true;
 (async function iniciar(){
   escribir({}); pintarAmbientes(); pintarZonas(); pintarMejoras(); pintarFotos([]);
   if(!NUBE.url){ mostrarAcceso('login', 'Falta config.js con los datos del proyecto.'); return; }
@@ -3969,7 +4054,7 @@ async function sesionCerrada(){            // la nube ya no acepta la sesión gu
   if(ERROR_ENLACE) history.replaceState(null, '', location.pathname);
   if(!session){ mostrarAcceso('login', ERROR_ENLACE ? msgEnlace(ERROR_ENLACE) : ''); return; }
   await entrar(session.user);
-})();
+})().catch(e => { console.error(e); estado('⚠ ' + msgError(e)); }).finally(() => { form.inert = false; });
 sb.auth.onAuthStateChange((ev, s) => { pase = s ? s.access_token : ''; if(ev === 'PASSWORD_RECOVERY') mostrarAcceso('clave'); if(ev === 'SIGNED_OUT') setTimeout(sesionCerrada, 0); });
 
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
