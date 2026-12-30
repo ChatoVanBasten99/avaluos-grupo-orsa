@@ -3643,13 +3643,13 @@ setInterval(() => { if(yo && $('#acceso').hidden && canalId !== actualId) unirse
 /* una sola persona por informe (la misma persona sí puede tenerlo en el teléfono y en la computadora) */
 let tomado = null, ultLatido = 0, latiendo = false, abriendo = false, enUso = new Map(), pase = '', ultAct = Date.now();
 ['pointerdown', 'keydown', 'input', 'scroll'].forEach(n => document.addEventListener(n, () => { ultAct = Date.now(); }, {capture: true, passive: true}));
-const textoEnUso = q => `🔒 ${q} está editando este informe.\n\nPodrá entrar cuando esa persona salga.`;
+const textoEnUso = q => `🔒 ${q} está editando este informe.\n\nPodrá entrar cuando esa persona salga. Si ya cerró la app, espere un minuto e intente otra vez.`;
 async function tomarInforme(id){      // devuelve el nombre de quien lo tiene; vacío = quedó para usted
   if(!enLinea()) return '';
   try {
     const {data, error} = await sb.rpc('tomar_informe', {p_informe: id, p_aparato: APARATO});
     if(error || data) return error ? '' : data;
-    tomado = id; ultLatido = Date.now(); return '';
+    tomado = id; ultLatido = Date.now(); if(document.hidden) avisarSalida('pausar_informe'); return '';
   } catch(e){ return ''; }
 }
 function soltarInforme(id){ sb.rpc('soltar_informe', {p_informe: id, p_aparato: APARATO}).then(() => {}, () => {}); }
@@ -3657,6 +3657,7 @@ async function vigilar(){
   if(abriendo || latiendo || !yo || !$('#acceso').hidden) return;
   if(tomado && tomado !== actualId){ soltarInforme(tomado); tomado = null; }
   const id = actualId;
+  if(document.hidden) return;      // en segundo plano no se sigue apartando el informe
   if(!id || !enLinea() || (tomado === id && Date.now() - ultLatido < 30000) || Date.now() - ultAct > 900000) return;   // 15 min sin tocarlo: queda libre
   latiendo = true;
   try {
@@ -3667,10 +3668,17 @@ async function vigilar(){
   } finally { latiendo = false; ultLatido = ultLatido || Date.now(); }
 }
 setInterval(() => { vigilar().catch(e => console.warn('en uso', e)); }, 2000);
-window.addEventListener('pagehide', () => {
-  if(!tomado || !pase) return;
-  try { fetch(NUBE.url + '/rest/v1/rpc/soltar_informe', {method: 'POST', keepalive: true, headers: {apikey: NUBE.clave, Authorization: 'Bearer ' + pase, 'Content-Type': 'application/json'}, body: JSON.stringify({p_informe: tomado, p_aparato: APARATO})}).catch(() => {}); } catch(e){}
-  tomado = null;
+// Este aviso sale aunque la app se esté cerrando
+function avisarSalida(rpc){
+  if(!tomado) return;
+  const datos = {p_informe: tomado, p_aparato: APARATO};
+  if(!pase){ sb.rpc(rpc, datos).then(() => {}, () => {}); return; }
+  try { fetch(NUBE.url + '/rest/v1/rpc/' + rpc, {method: 'POST', keepalive: true, headers: {apikey: NUBE.clave, Authorization: 'Bearer ' + pase, 'Content-Type': 'application/json'}, body: JSON.stringify(datos)}).catch(() => {}); } catch(e){}
+}
+window.addEventListener('pagehide', () => { avisarSalida('soltar_informe'); tomado = null; });
+document.addEventListener('visibilitychange', () => {      // al minimizar queda libre en un minuto; si regresa antes, sigue siendo suyo
+  if(document.hidden) avisarSalida('pausar_informe');
+  else { ultLatido = 0; ultAct = Date.now(); vigilar().catch(e => console.warn('en uso', e)); }
 });
 let vuelta = 0;
 setInterval(() => { vuelta++; if(!canalOk || vuelta % 4 === 0) traerPronto(0); }, 12000);        // respaldo si el aviso en vivo no llega
